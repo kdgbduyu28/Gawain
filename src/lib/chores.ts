@@ -1,4 +1,5 @@
-import { DAY, addDays, daysBetween, startOfDay } from './time';
+import { getLang, t } from '../i18n';
+import { DAY, addDays, daysBetween, fmtEvery, startOfDay, weekdayName } from './time';
 
 export type Chore = {
   id: string;
@@ -13,16 +14,74 @@ export type Chore = {
   createdAt: number;
   /** "Not today": pushes the due date without counting as done. */
   snoozedUntil: number | null;
+  /**
+   * Repeats on set days instead of counting from the last time: collection days
+   * (weekdays), rent on the 15th (monthDay). `everyDays` then holds about how
+   * often that is, so older versions of the app still see a repeating chore.
+   */
+  on?: FixedDays | null;
 };
 
+export type FixedDays = { weekdays: number[] } | { monthDay: number };
+
+/** Whether a set-days chore falls on the day containing `t`. Days past a month's end fall on its last day. */
+export function fallsOn(on: FixedDays, t: number): boolean {
+  const d = new Date(t);
+  if ('weekdays' in on) return on.weekdays.includes(d.getDay());
+  const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  return d.getDate() === Math.min(on.monthDay, last);
+}
+
+/** About how many days apart a set-days chore comes round. */
+export function spacing(on: FixedDays): number {
+  return 'weekdays' in on ? Math.max(1, Math.round(7 / Math.max(1, on.weekdays.length))) : 30;
+}
+
+const SCAN_DAYS = 62;
+
+/** Done this many days ahead still counts for the coming day (bins out the night before, rent paid early). */
+export function earlyGrace(on: FixedDays): number {
+  return 'weekdays' in on ? Math.floor(spacing(on) / 2) : 7;
+}
+
+/**
+ * Set-days chores: the latest day it fell on since it was last done, if that's
+ * already come (a missed collection day waits only until the next one), or else
+ * the next day it falls on.
+ */
+function fixedDue(c: Chore, on: FixedDays, now: number): number {
+  let from = startOfDay(c.createdAt);
+  if (c.lastDone !== null) {
+    const done = startOfDay(c.lastDone);
+    from = addDays(done, 1);
+    // Done a little early (not on one of its days): that counts for the coming day.
+    for (let i = 1; !fallsOn(on, done) && i <= earlyGrace(on); i++) {
+      if (fallsOn(on, addDays(done, i))) {
+        from = addDays(done, i + 1);
+        break;
+      }
+    }
+  }
+  const today = startOfDay(now);
+  let latest: number | null = null;
+  for (let d = Math.max(from, addDays(today, -SCAN_DAYS)); d <= today; d = addDays(d, 1)) if (fallsOn(on, d)) latest = d;
+  if (latest !== null) return latest;
+  let d = Math.max(from, today);
+  for (let i = 0; i < SCAN_DAYS && !fallsOn(on, d); i++) d = addDays(d, 1);
+  return d;
+}
+
 export type Done = { choreId: string; at: number; /** Days late (0 when on time or early). */ late: number };
+
+export const isFixed = (c: Chore): c is Chore & { on: FixedDays } =>
+  !!c.on && ('weekdays' in c.on ? c.on.weekdays.length > 0 : c.on.monthDay >= 1);
 
 /**
  * When the chore is next due. Repeating chores count from the last time they were
  * actually done, so doing one late moves every later due date too.
  */
-export function dueAt(c: Chore): number {
-  const base = c.everyDays !== null && c.lastDone !== null ? addDays(c.lastDone, c.everyDays) : c.createdAt;
+export function dueAt(c: Chore, now = Date.now()): number {
+  const base = isFixed(c) ? fixedDue(c, c.on, now) : c.everyDays !== null && c.lastDone !== null ? addDays(c.lastDone, c.everyDays) : c.createdAt;
   return c.snoozedUntil !== null && c.snoozedUntil > base ? c.snoozedUntil : base;
 }
 
@@ -33,8 +92,8 @@ export function dueAt(c: Chore): number {
 export type Status = 'new' | 'overdue' | 'today' | 'soon' | 'later';
 
 export function status(c: Chore, now: number): Status {
-  if (c.everyDays !== null && c.lastDone === null && c.snoozedUntil === null) return 'new';
-  const d = daysBetween(now, dueAt(c));
+  if (c.everyDays !== null && !isFixed(c) && c.lastDone === null && c.snoozedUntil === null) return 'new';
+  const d = daysBetween(now, dueAt(c, now));
   if (d < 0) return 'overdue';
   if (d === 0) return 'today';
   if (d <= 2) return 'soon';
@@ -43,7 +102,7 @@ export function status(c: Chore, now: number): Status {
 
 /** Whole days past due (0 if not overdue). */
 export function daysLate(c: Chore, now: number): number {
-  return Math.max(0, daysBetween(dueAt(c), now));
+  return Math.max(0, daysBetween(dueAt(c, now), now));
 }
 
 /**
@@ -53,8 +112,8 @@ export function daysLate(c: Chore, now: number): number {
 export function urgency(c: Chore, now: number): number {
   const s = status(c, now);
   if (s === 'new') return 0.5;
-  const span = (c.everyDays ?? 7) * DAY;
-  const until = startOfDay(dueAt(c)) - startOfDay(now);
+  const span = (isFixed(c) ? spacing(c.on) : (c.everyDays ?? 7)) * DAY;
+  const until = startOfDay(dueAt(c, now)) - startOfDay(now);
   return 1 - until / span;
 }
 
@@ -98,3 +157,19 @@ export function streak(history: Done[], choreId: string): number {
   for (let i = mine.length - 1; i >= 0 && mine[i].late === 0; i--) n++;
   return n;
 }
+
+const ordinal = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`;
+
+/** "every Tue, Thu, Sat", "every month on the 15th", "every 3 days"... */
+export function fmtRepeat(c: Pick<Chore, 'everyDays' | 'on'>): string {
+  if (!c.on || !isFixed(c as Chore)) return fmtEvery(c.everyDays);
+  if ('weekdays' in c.on) {
+    if (c.on.weekdays.length === 7) return fmtEvery(1);
+    // Monday first, the way a week reads.
+    const days = [1, 2, 3, 4, 5, 6, 0].filter((d) => (c.on as { weekdays: number[] }).weekdays.includes(d)).map(weekdayName);
+    return t('every {days}', { days: days.join(', ') });
+  }
+  const n = c.on.monthDay;
+  return t('every month on the {day}', { day: getLang() === 'fil' ? `ika-${n}` : ordinal(n) });
+}
+

@@ -1,10 +1,10 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import { Button, Card, Chip, Chips, Field, Screen, Section, back } from '../components/bits';
+import { Button, Card, Chip, Chips, DayPicker, Field, Screen, Section, back } from '../components/bits';
 import { dueLabel } from '../components/ChoreRow';
 import { ROOMS } from '../data/starters';
-import { onTimeRate, streak } from '../lib/chores';
+import { FixedDays, fmtRepeat, onTimeRate, spacing, streak } from '../lib/chores';
 import { useNow } from '../lib/hooks';
 import { DAY, addDays, fmtDay, fmtEvery } from '../lib/time';
 import { useHome } from '../store/useHome';
@@ -42,18 +42,27 @@ export default function ChoreScreen() {
   const [minutes, setMinutes] = useState(chore?.minutes ?? 15);
   const [where, setWhere] = useState<'home' | 'out'>(chore?.where ?? 'home');
   const [lastDoneAgo, setLastDoneAgo] = useState<number | null>(null);
+  // Counting from the last time, or on set days of the week or month.
+  const [mode, setMode] = useState<'after' | 'weekdays' | 'monthDay'>(chore?.on ? ('weekdays' in chore.on ? 'weekdays' : 'monthDay') : 'after');
+  const [weekdays, setWeekdays] = useState<number[]>(chore?.on && 'weekdays' in chore.on ? chore.on.weekdays : [new Date(now).getDay()]);
+  const [monthDay, setMonthDay] = useState(chore?.on && 'monthDay' in chore.on ? chore.on.monthDay : new Date(now).getDate());
+  const on: FixedDays | null = mode === 'weekdays' ? { weekdays: [...weekdays].sort() } : mode === 'monthDay' ? { monthDay } : null;
 
-  const valid = name.trim().length > 0 && minutes > 0 && (everyDays === null || everyDays > 0);
+  const valid =
+    name.trim().length > 0 &&
+    minutes > 0 &&
+    (mode === 'weekdays' ? weekdays.length > 0 : mode === 'monthDay' ? monthDay >= 1 && monthDay <= 31 : everyDays === null || everyDays > 0);
   const save = () => {
     if (!valid) return;
     saveChore({
       ...(chore ? { id: chore.id } : {}),
       name: name.trim(),
       room,
-      everyDays,
+      everyDays: on ? spacing(on) : everyDays,
+      on,
       minutes,
       where,
-      ...(!chore && lastDoneAgo !== null && everyDays !== null ? { lastDone: addDays(now, -lastDoneAgo) } : {}),
+      ...(!chore && !on && lastDoneAgo !== null && everyDays !== null ? { lastDone: addDays(now, -lastDoneAgo) } : {}),
     });
     back();
   };
@@ -85,10 +94,34 @@ export default function ChoreScreen() {
       <Section title={t('Repeats')}>
         <Chips>
           {REPEATS.map((r) => (
-            <Chip key={r.label} label={t(r.label)} active={everyDays === r.days} onPress={() => setEveryDays(r.days)} />
+            <Chip
+              key={r.label}
+              label={t(r.label)}
+              active={mode === 'after' && everyDays === r.days}
+              onPress={() => {
+                setMode('after');
+                setEveryDays(r.days);
+              }}
+            />
           ))}
+          <Chip label={t('On set weekdays')} icon="calendar-outline" active={mode === 'weekdays'} onPress={() => setMode('weekdays')} />
+          <Chip label={t('Same date each month')} icon="calendar-number-outline" active={mode === 'monthDay'} onPress={() => setMode('monthDay')} />
         </Chips>
-        {everyDays !== null && (
+        {mode === 'weekdays' && (
+          <View style={{ marginTop: 12 }}>
+            <DayPicker value={weekdays} onChange={setWeekdays} />
+          </View>
+        )}
+        {mode === 'monthDay' && (
+          <Field
+            label={t('Day of the month')}
+            value={monthDay ? String(monthDay) : ''}
+            keyboardType="number-pad"
+            maxLength={2}
+            onChangeText={(v) => setMonthDay(Math.min(31, parseInt(v.replace(/\D/g, ''), 10) || 0))}
+          />
+        )}
+        {mode === 'after' && everyDays !== null && (
           <Field
             label={t('Or every … days')}
             value={String(everyDays)}
@@ -97,9 +130,13 @@ export default function ChoreScreen() {
           />
         )}
         <Text style={styles.help}>
-          {everyDays === null
-            ? t('Gone from the list once you mark it done.')
-            : t('Due {every} after the last time you did it. Doing it late moves the next one too.', { every: fmtEvery(everyDays) })}
+          {mode === 'weekdays'
+            ? t('Due {every}, whenever you last did it: collection days, market days. Done the day before counts.', { every: weekdays.length ? fmtRepeat({ everyDays: null, on }) : '…' })
+            : mode === 'monthDay'
+              ? t('Due {every}: rent, bills, dues. Paid up to a week early counts; past the end of a short month it falls on the last day.', { every: fmtRepeat({ everyDays: null, on }) })
+              : everyDays === null
+                ? t('Gone from the list once you mark it done.')
+                : t('Due {every} after the last time you did it. Doing it late moves the next one too.', { every: fmtEvery(everyDays) })}
         </Text>
       </Section>
 
@@ -120,7 +157,7 @@ export default function ChoreScreen() {
         <Text style={styles.help}>{t(where === 'out' ? 'Errands come up when you leave home, never in work breaks.' : 'Suggested in your free time at home.')}</Text>
       </Section>
 
-      {!chore && everyDays !== null && (
+      {!chore && mode === 'after' && everyDays !== null && (
         <Section title={t('Last done')}>
           <Chips>
             {LAST_DONE.map((o) => (

@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 import { ROOM_ICONS } from '../data/starters';
-import { Chore, daysLate, dueAt, status } from '../lib/chores';
+import { Chore, daysLate, dueAt, fmtRepeat, status } from '../lib/chores';
 import { haptic } from '../lib/haptics';
-import { fmtDay, fmtEvery, fmtMinutes } from '../lib/time';
+import { fmtDay, fmtMinutes } from '../lib/time';
 import { useHome } from '../store/useHome';
 import { C, R, themed } from '../theme';
 import { Check, Icon } from './bits';
@@ -17,14 +17,14 @@ export function dueLabel(c: Chore, now: number): { text: string; tone: 'danger' 
     return { text: d === 1 ? t('1 day late') : t('{n} days late', { n: d }), tone: 'danger' };
   }
   if (s === 'today') return { text: t(c.everyDays === null ? 'To do' : 'Due today'), tone: 'warn' };
-  return { text: t('Due {day}', { day: fmtDay(dueAt(c), now) }), tone: s === 'soon' ? 'ok' : 'muted' };
+  return { text: t('Due {day}', { day: fmtDay(dueAt(c, now), now) }), tone: s === 'soon' ? 'ok' : 'muted' };
 }
 
 export function ChoreRow({ chore, now, hideRoom }: { chore: Chore; now: number; hideRoom?: boolean }) {
   const markDone = useHome((s) => s.markDone);
   const due = dueLabel(chore, now);
   const toneColor = { danger: C.dangerText, warn: C.warnText, muted: C.muted, ok: C.primaryText }[due.tone];
-  const meta = [fmtEvery(chore.everyDays), fmtMinutes(chore.minutes)];
+  const meta = [fmtRepeat(chore), fmtMinutes(chore.minutes)];
   if (!hideRoom && chore.where === 'out') meta.unshift(t('Errand'));
   return (
     <Pressable

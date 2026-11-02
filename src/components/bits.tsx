@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { ReactNode, useEffect, useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, StyleProp, Switch, Text, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Clock, fmtClock, parseClock } from '../lib/time';
+import { Clock, fmtClock, parseClock, weekdayName } from '../lib/time';
 import { C, MAX_WIDTH, R, themed } from '../theme';
 import { t } from '../i18n';
 
@@ -127,6 +127,19 @@ export function Button({
       {icon && <Icon name={icon} size={small ? 16 : 18} color={fg} />}
       <Text style={[styles.buttonText, small && { fontSize: 13 }, { color: fg }]}>{label}</Text>
     </Pressable>
+  );
+}
+
+// Monday first, the way a week reads.
+export const WEEK = [1, 2, 3, 4, 5, 6, 0];
+
+export function DayPicker({ value, onChange }: { value: number[]; onChange: (d: number[]) => void }) {
+  return (
+    <Chips>
+      {WEEK.map((d) => (
+        <Chip key={d} label={weekdayName(d)} active={value.includes(d)} onPress={() => onChange(value.includes(d) ? value.filter((x) => x !== d) : [...value, d])} />
+      ))}
+    </Chips>
   );
 }
 

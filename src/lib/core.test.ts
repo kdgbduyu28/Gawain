@@ -227,3 +227,43 @@ describe('away reminders', () => {
     expect(awayText({ kind: 'left-home' }, [], [], NOW)).toBeNull();
   });
 });
+
+describe('set-days chores', () => {
+  // NOW is Thursday 15 Oct 2026. Collection on Tue, Thu and Sat.
+  const bins = (extra: Partial<Chore> = {}) => chore({ everyDays: 2, on: { weekdays: [2, 4, 6] }, createdAt: day(-30), ...extra });
+
+  it('is due on its days, with no "not tracked yet"', () => {
+    expect(status(bins(), NOW)).toBe('today');
+    expect(status(bins({ lastDone: day(0) }), NOW)).toBe('soon');
+    expect(dueAt(bins({ lastDone: day(0) }), NOW)).toBe(day(2) - 13 * 3_600_000);
+  });
+
+  it('waits only for the next day when one is missed', () => {
+    // Done last Saturday; Tuesday was missed, but today is a collection day.
+    expect(status(bins({ lastDone: day(-5) }), NOW)).toBe('today');
+    // Done Sunday, missed Tuesday, and checked on Wednesday: one day late.
+    expect(daysLate(bins({ lastDone: day(-4) }), day(-1))).toBe(1);
+  });
+
+  it('counts the night before', () => {
+    // Done Wednesday evening: Thursday is covered, Saturday is next.
+    expect(dueAt(bins({ lastDone: day(-1) }), NOW)).toBe(day(2) - 13 * 3_600_000);
+    // On-time days don't use up the next one: Mon/Tue collection, done Monday.
+    const monTue = bins({ on: { weekdays: [1, 2] }, lastDone: day(-3) });
+    expect(dueAt(monTue, day(-3))).toBe(day(-2) - 13 * 3_600_000);
+  });
+
+  it('falls on the month day, or the last day of a short month', () => {
+    const rent = chore({ everyDays: 30, on: { monthDay: 31 }, createdAt: new Date(2026, 10, 1).getTime() });
+    expect(dueAt(rent, new Date(2026, 10, 2).getTime())).toBe(new Date(2026, 10, 30).getTime());
+    // Paid on the 25th: November is covered.
+    expect(dueAt({ ...rent, lastDone: new Date(2026, 10, 25, 9).getTime() }, new Date(2026, 10, 26).getTime())).toBe(new Date(2026, 11, 31).getTime());
+  });
+
+  it('is never suggested a day early', () => {
+    const gaps = gapsOn(day(1), [], SCHED, day(1), 5);
+    const wed = day(-1);
+    expect(suggest(gapsOn(wed, [], SCHED, wed, 5), [bins({ lastDone: day(-5) - DAY })], SCHED, wed).length).toBe(1); // overdue Tuesday's: yes
+    expect(suggest(gaps, [bins({ lastDone: day(0) })], SCHED, day(1))).toEqual([]); // Friday, Saturday's bins: no
+  });
+});

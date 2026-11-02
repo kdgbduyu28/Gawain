@@ -71,4 +71,5 @@
 
 - Filipino for the whole app: Today, Chores, Groceries, Settings and every screen they open (calendars, schedule, places, account, smart home, speaker, timers), notifications, away reminders, undo bar and error messages. Language choice on the welcome screen too; starter chores and pantry items are saved in the language picked (pantry names like "Itlog" still match the meal planner's ingredients). Recipe steps and ingredient names stay English
 - The i18n test now covers every screen: every t() key has Filipino, and no sentence is written straight into a screen or a prop without t()
+- Chores on set days: "On set weekdays" (garbage collection Tue/Thu/Sat, market day) or "Same date each month" (rent, bills, association dues; the 31st falls on a short month's last day). A missed day waits only for the next one instead of piling up lateness; done the day before (or paid up to a week early) counts for the coming day; never suggested a day early in free time. Stored on the chore as `on`, with `everyDays` set to about how often, so it syncs without a migration and older app versions still see a repeating chore
 

@@ -900,7 +900,7 @@ export const fil: Record<string, string> = {
   'Things you keep at home': 'Mga lagi mong meron sa bahay',
   'To do': 'Gagawin',
   'Due today': 'Ngayon na',
-  'Due {day}': 'Sa {day}',
+  'Due {day}': 'Gagawin {day}',
   Errand: 'Lakad',
   Undo: 'I-undo',
   '{n} days ago': '{n} araw na ang nakaraan',
@@ -999,4 +999,14 @@ export const fil: Record<string, string> = {
   'Bath soap': 'Sabong pampaligo',
   'Tick items off as you buy them': 'I-tick ang mga item habang binibili mo',
   'What you keep at home, and how much is left': 'Ang mga meron ka sa bahay, at kung gaano pa karami',
+  // Set-days chores (2026-11-02)
+  'every {days}': 'tuwing {days}',
+  'every month on the {day}': 'buwan-buwan tuwing {day}',
+  'On set weekdays': 'Sa piling araw',
+  'Same date each month': 'Parehong petsa kada buwan',
+  'Day of the month': 'Petsa sa buwan',
+  'Due {every}, whenever you last did it: collection days, market days. Done the day before counts.':
+    'Gagawin {every}, kahit kailan mo huling ginawa: araw ng hakot ng basura, araw ng palengke. Bilang na kung ginawa noong araw bago.',
+  'Due {every}: rent, bills, dues. Paid up to a week early counts; past the end of a short month it falls on the last day.':
+    'Gagawin {every}: upa, bills, dues. Bilang na kung nabayaran hanggang isang linggo nang maaga; kapag lampas sa dulo ng maikling buwan, sa huling araw ito.',
 };

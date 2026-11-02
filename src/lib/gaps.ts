@@ -1,4 +1,4 @@
-import { Chore, dueAt, status, urgency } from './chores';
+import { Chore, dueAt, isFixed, status, urgency } from './chores';
 import { Clock, MIN, at, daysBetween, startOfDay } from './time';
 
 /** A stretch of time you're not free: a calendar event or one of your meeting blocks. */
@@ -104,7 +104,8 @@ export function suggest(gaps: Gap[], chores: Chore[], s: Schedule, now: number):
   const fits = (c: Chore) =>
     c.where === 'home' &&
     status(c, now) in RANK &&
-    (status(c, now) !== 'soon' || daysBetween(now, dueAt(c)) <= 1) &&
+    // ...except set-days chores (the bins go out on collection day, not the day before).
+    (status(c, now) !== 'soon' || (!isFixed(c) && daysBetween(now, dueAt(c, now)) <= 1)) &&
     (c.lastDone === null || daysBetween(c.lastDone, now) > 0);
   const pool = chores
     .filter(fits)

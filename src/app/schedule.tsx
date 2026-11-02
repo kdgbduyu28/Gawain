@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Button, Card, Chip, Chips, Field, Icon, Label, Note, Screen, Section, TimeField } from '../components/bits';
+import { Button, Card, Chip, Chips, DayPicker, Field, Icon, Label, Note, Screen, Section, TimeField, WEEK } from '../components/bits';
 import { CALENDAR_SUPPORTED } from '../lib/calendar';
 import { Block } from '../lib/gaps';
 import { Clock, fmtClock, weekdayName } from '../lib/time';
@@ -8,18 +8,6 @@ import { useHome } from '../store/useHome';
 import { C, R, themed } from '../theme';
 import { t } from '../i18n';
 
-// Monday first, the way a work week reads.
-const WEEK = [1, 2, 3, 4, 5, 6, 0];
-
-function DayPicker({ value, onChange }: { value: number[]; onChange: (d: number[]) => void }) {
-  return (
-    <Chips>
-      {WEEK.map((d) => (
-        <Chip key={d} label={weekdayName(d)} active={value.includes(d)} onPress={() => onChange(value.includes(d) ? value.filter((x) => x !== d) : [...value, d])} />
-      ))}
-    </Chips>
-  );
-}
 
 const EMPTY: Omit<Block, 'id'> & { id?: string } = { title: '', days: [1, 2, 3, 4, 5], start: '10:00', end: '10:30' };
 

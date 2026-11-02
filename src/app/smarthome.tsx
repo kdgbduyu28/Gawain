@@ -10,6 +10,7 @@ import { useNow } from '../lib/hooks';
 import { fmtDay, fmtTime } from '../lib/time';
 import { useHome } from '../store/useHome';
 import { C, R, themed } from '../theme';
+import { t as tr } from '../i18n';
 
 /** Where the website (and its /api/home function) lives; hubs post there from anywhere. */
 const SITE = process.env.EXPO_PUBLIC_SITE_URL ?? 'https://gawain-ccn.pages.dev';
@@ -22,26 +23,25 @@ const when = (t: number) => {
 function errorText(e: unknown): string {
   const msg = e && typeof e === 'object' && 'message' in e ? String((e as { message: unknown }).message) : String(e);
   // The database hasn't had the smart-home migration yet.
-  return /could not find the function/i.test(msg) ? "Smart home isn't switched on on Gawain's server yet." : msg;
+  return /could not find the function/i.test(msg) ? tr("Smart home isn't switched on on Gawain's server yet.") : msg;
 }
 
 export default function SmartHome() {
   const { configured, email } = useSync();
   return (
-    <Screen stack title="Smart home" subtitle="Let buttons, smart plugs and Home Assistant tell Gawain when something's done.">
+    <Screen stack title={tr('Smart home')} subtitle={tr("Let buttons, smart plugs and Home Assistant tell Gawain when something's done.")}>
       {!configured ? (
         <Section>
-          <Note>{"Smart home needs sync, which isn't set up in this version of Gawain."}</Note>
+          <Note>{tr("Smart home needs sync, which isn't set up in this version of Gawain.")}</Note>
         </Section>
       ) : !email ? (
         <Section>
           <Card>
             <Text style={styles.body}>
-              Smart home works through your Gawain account: your hub sends events to a private link, and every device signed in to your household picks
-              them up.
+              {tr('Smart home works through your Gawain account: your hub sends events to a private link, and every device signed in to your household picks them up.')}
             </Text>
             <View style={{ flexDirection: 'row', marginTop: 12 }}>
-              <Button small icon="person-circle-outline" label="Sign in" onPress={() => router.push('/account')} />
+              <Button small icon="person-circle-outline" label={tr('Sign in')} onPress={() => router.push('/account')} />
             </View>
           </Card>
         </Section>
@@ -73,29 +73,27 @@ function SignedIn() {
 
   const describe = (t: Trigger) =>
     t.kind === 'chore'
-      ? `Marks ${chores.find((c) => c.id === t.choreId)?.name ?? 'a deleted chore'} done`
-      : `Appliance timer, usually ${t.minutes} min`;
+      ? tr('Marks {name} done', { name: chores.find((c) => c.id === t.choreId)?.name ?? tr('a deleted chore') })
+      : tr('Appliance timer, usually {n} min', { n: t.minutes });
 
   return (
     <>
       <LinkSection onTested={() => setTimeout(() => { syncNow(); loadEvents(); }, 1500)} />
 
-      <Section title="Triggers" right={<Button small kind="ghost" icon="add" label="Add" onPress={() => router.push('/trigger')} />}>
+      <Section title={tr('Triggers')} right={<Button small kind="ghost" icon="add" label={tr('Add')} onPress={() => router.push('/trigger')} />}>
         {triggers.length ? (
           <Card>
             {triggers.map((t) => (
-              <LinkRow key={t.id} icon={t.icon} label={t.name} hint={`${describe(t)} · sends "${t.key}"`} onPress={() => router.push({ pathname: '/trigger', params: { id: t.id } })} />
+              <LinkRow key={t.id} icon={t.icon} label={t.name} hint={`${describe(t)} · ${tr('sends "{key}"', { key: t.key })}`} onPress={() => router.push({ pathname: '/trigger', params: { id: t.id } })} />
             ))}
           </Card>
         ) : (
           <Card>
             <Text style={styles.body}>
-              {
-                'A trigger is a name your hub sends, like "washer" or "trash", and what Gawain does when it arrives: mark a chore done, or start and finish an appliance timer.'
-              }
+              {tr('A trigger is a name your hub sends, like "washer" or "trash", and what Gawain does when it arrives: mark a chore done, or start and finish an appliance timer.')}
             </Text>
             <View style={{ flexDirection: 'row', marginTop: 12 }}>
-              <Button small icon="add" label="Add a trigger" onPress={() => router.push('/trigger')} />
+              <Button small icon="add" label={tr('Add a trigger')} onPress={() => router.push('/trigger')} />
             </View>
           </Card>
         )}
@@ -104,7 +102,7 @@ function SignedIn() {
       {token && triggers.length > 0 && <Setup url={hookUrl(SITE, token)} triggers={triggers} />}
 
       {events && events.length > 0 && (
-        <Section title="Recently received" right={<Button small kind="ghost" icon="refresh" label="Refresh" onPress={loadEvents} />}>
+        <Section title={tr('Recently received')} right={<Button small kind="ghost" icon="refresh" label={tr('Refresh')} onPress={loadEvents} />}>
           <Card>
             {events.map((e) => {
               const t = triggers.find((x) => x.key === e.key);
@@ -114,11 +112,11 @@ function SignedIn() {
                   <Icon name={v ? 'checkmark-circle' : 'help-circle-outline'} size={18} color={v ? C.primaryText : C.muted} />
                   <View style={{ flex: 1 }}>
                     <Text style={styles.eventTitle}>
-                      {e.key} {e.event || '(no event)'}
+                      {e.key} {e.event || tr('(no event)')}
                     </Text>
                     <Text style={styles.hint}>
                       {when(e.at)} ·{' '}
-                      {!t ? 'No trigger with this name' : v ? (t.kind === 'chore' ? 'Marks the chore done' : `${t.name} ${v}`) : `"${e.event}" isn't an event ${t.name} uses`}
+                      {!t ? tr('No trigger with this name') : v ? (t.kind === 'chore' ? tr('Marks the chore done') : tr(v === 'started' ? '{name} started' : '{name} finished', { name: t.name })) : tr('"{event}" isn\'t an event {name} uses', { event: e.event, name: t.name })}
                     </Text>
                   </View>
                 </View>
@@ -153,7 +151,7 @@ function LinkSection({ onTested }: { onTested: () => void }) {
   }, [setSettings]);
 
   const make = async () => {
-    if (madeAt && !(await confirm('Make a new link?', 'The current link stops working. Anything using it (Home Assistant, Shortcuts) needs the new one.', 'Make new link'))) return;
+    if (madeAt && !(await confirm(tr('Make a new link?'), tr('The current link stops working. Anything using it (Home Assistant, Shortcuts) needs the new one.'), tr('Make new link')))) return;
     setBusy(true);
     setMsg(null);
     const { data, error } = await supabase!.rpc('new_home_hook');
@@ -164,7 +162,7 @@ function LinkSection({ onTested }: { onTested: () => void }) {
   };
 
   const remove = async () => {
-    if (!(await confirm('Turn off the link?', 'Events sent to it will be turned away. You can make a new link any time.', 'Turn off'))) return;
+    if (!(await confirm(tr('Turn off the link?'), tr('Events sent to it will be turned away. You can make a new link any time.'), tr('Turn off')))) return;
     const { error } = await supabase!.rpc('remove_home_hook');
     if (error) return setMsg(errorText(error));
     setSettings({ hookToken: null });
@@ -182,45 +180,45 @@ function LinkSection({ onTested }: { onTested: () => void }) {
         body: JSON.stringify({ trigger: triggers[0]?.key ?? 'test', event: 'test' }),
       });
       const body = (await res.json().catch(() => ({}))) as { error?: string };
-      setMsg(res.ok ? 'Test received. It shows under Recently received, and changes nothing.' : (body.error ?? `The link answered ${res.status}.`));
+      setMsg(res.ok ? tr('Test received. It shows under Recently received, and changes nothing.') : (body.error ?? tr('The link answered {status}.', { status: res.status })));
       if (res.ok) onTested();
     } catch {
-      setMsg("Couldn't reach the link. Check you're online.");
+      setMsg(tr("Couldn't reach the link. Check you're online."));
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <Section title="Your private link">
+    <Section title={tr('Your private link')}>
       <Card>
         {madeAt === undefined ? (
-          <Text style={styles.hint}>Checking…</Text>
+          <Text style={styles.hint}>{tr('Checking…')}</Text>
         ) : token ? (
           <>
-            <Text style={styles.body}>Anything that sends a request to this link can tell Gawain what happened. Keep it private, like a password.</Text>
+            <Text style={styles.body}>{tr('Anything that sends a request to this link can tell Gawain what happened. Keep it private, like a password.')}</Text>
             <Code text={hookUrl(SITE, token)} />
             <View style={styles.buttons}>
-              <Button small kind="soft" icon="paper-plane-outline" label="Send a test" onPress={test} disabled={busy} />
-              <Button small kind="ghost" icon="refresh" label="New link" onPress={make} disabled={busy} />
-              <Button small kind="ghost" icon="close-circle-outline" label="Turn off" onPress={remove} disabled={busy} />
+              <Button small kind="soft" icon="paper-plane-outline" label={tr('Send a test')} onPress={test} disabled={busy} />
+              <Button small kind="ghost" icon="refresh" label={tr('New link')} onPress={make} disabled={busy} />
+              <Button small kind="ghost" icon="close-circle-outline" label={tr('Turn off')} onPress={remove} disabled={busy} />
             </View>
           </>
         ) : madeAt ? (
           <>
             <Text style={styles.body}>
-              {`Your household's link was made on another device (${fmtDay(madeAt, now)}). It's only shown where it was made. To use it here, copy it from that device, or make a new one (the old one then stops working).`}
+              {tr("Your household's link was made on another device ({day}). It's only shown where it was made. To use it here, copy it from that device, or make a new one (the old one then stops working).", { day: fmtDay(madeAt, now) })}
             </Text>
             <View style={styles.buttons}>
-              <Button small icon="refresh" label="Make a new link" onPress={make} disabled={busy} />
-              <Button small kind="ghost" icon="close-circle-outline" label="Turn off" onPress={remove} disabled={busy} />
+              <Button small icon="refresh" label={tr('Make a new link')} onPress={make} disabled={busy} />
+              <Button small kind="ghost" icon="close-circle-outline" label={tr('Turn off')} onPress={remove} disabled={busy} />
             </View>
           </>
         ) : (
           <>
-            <Text style={styles.body}>Make a private link for your household. Your hub, shortcuts or scripts send events to it.</Text>
+            <Text style={styles.body}>{tr('Make a private link for your household. Your hub, shortcuts or scripts send events to it.')}</Text>
             <View style={styles.buttons}>
-              <Button small icon="link" label="Make my link" onPress={make} disabled={busy} />
+              <Button small icon="link" label={tr('Make my link')} onPress={make} disabled={busy} />
             </View>
           </>
         )}
@@ -240,15 +238,15 @@ function Setup({ url, triggers }: { url: string; triggers: Trigger[] }) {
   const event = t.kind === 'appliance' ? 'finished' : 'pressed';
 
   return (
-    <Section title="Set it up">
+    <Section title={tr('Set it up')}>
       <Chips>
         <Chip label="Home Assistant" active={tool === 'ha'} onPress={() => setTool('ha')} />
-        <Chip label="iPhone & Android" active={tool === 'shortcuts'} onPress={() => setTool('shortcuts')} />
-        <Chip label="Anything else" active={tool === 'other'} onPress={() => setTool('other')} />
+        <Chip label={tr('iPhone & Android')} active={tool === 'shortcuts'} onPress={() => setTool('shortcuts')} />
+        <Chip label={tr('Anything else')} active={tool === 'other'} onPress={() => setTool('other')} />
       </Chips>
       {triggers.length > 1 && (
         <>
-          <Text style={[styles.hint, { marginTop: 12 }]}>Examples for</Text>
+          <Text style={[styles.hint, { marginTop: 12 }]}>{tr('Examples for')}</Text>
           <Chips>
             {triggers.map((x) => (
               <Chip key={x.id} icon={x.icon} label={x.name} active={x.id === t.id} onPress={() => setPick(x.id)} />
@@ -259,36 +257,36 @@ function Setup({ url, triggers }: { url: string; triggers: Trigger[] }) {
 
       {tool === 'ha' && (
         <Card style={{ marginTop: 12 }}>
-          <Step n={1}>Add this to configuration.yaml, then restart Home Assistant. Do this once; every automation uses it.</Step>
+          <Step n={1}>{tr('Add this to configuration.yaml, then restart Home Assistant. Do this once; every automation uses it.')}</Step>
           <Code text={haRestCommand(url)} />
-          <Step n={2}>Settings → Automations & scenes → Create automation → ⋮ → Edit in YAML. Paste this:</Step>
+          <Step n={2}>{tr('Settings → Automations & scenes → Create automation → ⋮ → Edit in YAML. Paste this:')}</Step>
           <Code text={haAutomation(t, chores.find((c) => c.id === t.choreId)?.name)} />
           <Text style={styles.hint}>
-            {t.kind === 'appliance'
+            {tr(t.kind === 'appliance'
               ? 'Change the sensor to your plug\'s power sensor. Tapo P110/P115 and Tuya or Smart Life energy plugs report power. To start the timer when the cycle begins too, copy the automation, use "above: 10" and "event: started", and Gawain will learn how long a cycle really takes.'
-              : 'Easiest: switch back to the visual editor, set the trigger to your button (Zigbee, Tuya or any device), and keep the action. A robot vacuum works too: trigger when it returns to the dock.'}
+              : 'Easiest: switch back to the visual editor, set the trigger to your button (Zigbee, Tuya or any device), and keep the action. A robot vacuum works too: trigger when it returns to the dock.')}
           </Text>
         </Card>
       )}
 
       {tool === 'shortcuts' && (
         <Card style={{ marginTop: 12 }}>
-          <Text style={styles.body}>No hub needed. Stick a cheap NFC tag on the {t.kind === 'appliance' ? 'appliance' : 'trash bin, plant or washer'} and tap your phone on it.</Text>
-          <Step n={1}>iPhone: Shortcuts → Automation → New → NFC → scan the tag → Run immediately → New blank automation.</Step>
-          <Step n={2}>{'Add "Get contents of URL". URL: the link below. Method: POST. Request body: JSON with these two text fields:'}</Step>
+          <Text style={styles.body}>{tr(t.kind === 'appliance' ? 'No hub needed. Stick a cheap NFC tag on the appliance and tap your phone on it.' : 'No hub needed. Stick a cheap NFC tag on the trash bin, plant or washer and tap your phone on it.')}</Text>
+          <Step n={1}>{tr('iPhone: Shortcuts → Automation → New → NFC → scan the tag → Run immediately → New blank automation.')}</Step>
+          <Step n={2}>{tr('Add "Get contents of URL". URL: the link below. Method: POST. Request body: JSON with these two text fields:')}</Step>
           <Code text={`trigger: ${t.key}\nevent: ${event}`} />
           <Code text={url} />
-          <Text style={styles.hint}>Android: the free HTTP Shortcuts app (or Tasker with an NFC plugin) does the same: a POST to the link with the JSON body below.</Text>
+          <Text style={styles.hint}>{tr('Android: the free HTTP Shortcuts app (or Tasker with an NFC plugin) does the same: a POST to the link with the JSON body below.')}</Text>
           <Code text={JSON.stringify({ trigger: t.key, event })} />
         </Card>
       )}
 
       {tool === 'other' && (
         <Card style={{ marginTop: 12 }}>
-          <Text style={styles.body}>Send a POST with a JSON body. IFTTT webhooks, Node-RED, Tasker or a script all work.</Text>
+          <Text style={styles.body}>{tr('Send a POST with a JSON body. IFTTT webhooks, Node-RED, Tasker or a script all work.')}</Text>
           <Code text={curlExample(url, t)} />
           <Text style={styles.hint}>
-            {`Tools that can't send a body can POST to <link>/${t.key}/${event} instead. Events: ${t.kind === 'appliance' ? '"started" and "finished"' : '"pressed" (or "done")'}.`}
+            {tr(t.kind === 'appliance' ? 'Tools that can\'t send a body can POST to <link>/{path} instead. Events: "started" and "finished".' : 'Tools that can\'t send a body can POST to <link>/{path} instead. Events: "pressed" (or "done").', { path: `${t.key}/${event}` })}
           </Text>
         </Card>
       )}
@@ -315,7 +313,7 @@ function Code({ text }: { text: string }) {
       </Text>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Copy"
+        accessibilityLabel={tr('Copy')}
         hitSlop={8}
         onPress={() =>
           Clipboard.setStringAsync(text).then(() => {
@@ -326,7 +324,7 @@ function Code({ text }: { text: string }) {
         style={styles.copy}
       >
         <Icon name={copied ? 'checkmark' : 'copy-outline'} size={16} color={C.primaryText} />
-        <Text style={styles.copyText}>{copied ? 'Copied' : 'Copy'}</Text>
+        <Text style={styles.copyText}>{tr(copied ? 'Copied' : 'Copy')}</Text>
       </Pressable>
     </View>
   );
@@ -336,12 +334,12 @@ function Code({ text }: { text: string }) {
 function SpeakerLink() {
   const a = useHome((s) => s.settings.announce);
   return (
-    <Section title="Speakers">
+    <Section title={tr('Speakers')}>
       <Card>
         <LinkRow
           icon="volume-high-outline"
-          label="Say reminders out loud"
-          hint={a.on ? `On · ${a.speaker.replace(/^media_player\./, '')}` : 'On a Sonos, Google Nest or any speaker in Home Assistant'}
+          label={tr('Say reminders out loud')}
+          hint={a.on ? `${tr('On')} · ${a.speaker.replace(/^media_player\./, '')}` : tr('On a Sonos, Google Nest or any speaker in Home Assistant')}
           onPress={() => router.push('/speaker')}
         />
       </Card>
@@ -351,13 +349,13 @@ function SpeakerLink() {
 
 function Ideas() {
   const ideas: [string, string][] = [
-    ['water-outline', 'A smart plug on the washer (Tapo P110, Tuya energy plugs). When the power drops, Gawain says the laundry is done, after your meeting if you\'re in one.'],
-    ['radio-button-on-outline', 'A Zigbee or Tuya button on the trash bin. One press marks "Take out the trash" done.'],
-    ['phone-portrait-outline', 'An NFC sticker on the plant pot. Tap your phone, and watering is done.'],
-    ['sparkles-outline', 'Robot vacuum back on its dock: "Vacuum" is done.'],
+    ['water-outline', tr('A smart plug on the washer (Tapo P110, Tuya energy plugs). When the power drops, Gawain says the laundry is done, after your meeting if you\'re in one.')],
+    ['radio-button-on-outline', tr('A Zigbee or Tuya button on the trash bin. One press marks "Take out the trash" done.')],
+    ['phone-portrait-outline', tr('An NFC sticker on the plant pot. Tap your phone, and watering is done.')],
+    ['sparkles-outline', tr('Robot vacuum back on its dock: "Vacuum" is done.')],
   ];
   return (
-    <Section title="Ideas">
+    <Section title={tr('Ideas')}>
       <Card>
         {ideas.map(([icon, text]) => (
           <View key={text} style={styles.event}>

@@ -2,7 +2,8 @@ import { useEffect } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useHome } from '../store/useHome';
-import { C, R, themed } from '../theme';
+import { R, themed } from '../theme';
+import { t } from '../i18n';
 
 const SHOW_MS = 5000;
 
@@ -15,8 +16,8 @@ export function UndoToast() {
 
   useEffect(() => {
     if (!undo) return;
-    const t = setTimeout(clearUndo, SHOW_MS);
-    return () => clearTimeout(t);
+    const timer = setTimeout(clearUndo, SHOW_MS);
+    return () => clearTimeout(timer);
   }, [undo, clearUndo]);
 
   if (!undo) return null;
@@ -27,7 +28,7 @@ export function UndoToast() {
           {undo.message}
         </Text>
         <Pressable onPress={undoLast} hitSlop={10} accessibilityRole="button">
-          <Text style={styles.action}>Undo</Text>
+          <Text style={styles.action}>{t('Undo')}</Text>
         </Pressable>
       </View>
     </View>

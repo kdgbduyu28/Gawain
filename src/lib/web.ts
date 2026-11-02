@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { Platform } from 'react-native';
 
 /**
@@ -105,11 +106,11 @@ export function pickJson(): Promise<unknown | null> {
     input.onchange = () => {
       const file = input.files?.[0];
       if (!file) return resolve(null);
-      file.text().then((t) => {
+      file.text().then((text) => {
         try {
-          resolve(JSON.parse(t));
+          resolve(JSON.parse(text));
         } catch {
-          reject(new Error("That file isn't a Gawain backup."));
+          reject(new Error(t("That file isn't a Gawain backup.")));
         }
       }, reject);
     };

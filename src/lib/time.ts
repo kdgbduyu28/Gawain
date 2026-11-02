@@ -1,3 +1,5 @@
+import { locale, t as tr } from '../i18n';
+
 export const MIN = 60_000;
 export const HOUR = 60 * MIN;
 export const DAY = 24 * HOUR;
@@ -66,24 +68,24 @@ export function fmtMinutes(min: number): string {
 }
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-export const weekdayName = (d: number) => WEEKDAYS[d];
+export const weekdayName = (d: number) => tr(WEEKDAYS[d]);
 
 /** "today", "yesterday", "3 days ago", "in 2 days", "Mon, Oct 12"... relative to `now`. */
 export function fmtDay(t: number, now: number): string {
   const d = daysBetween(now, t);
-  if (d === 0) return 'today';
-  if (d === -1) return 'yesterday';
-  if (d === 1) return 'tomorrow';
-  if (d < 0 && d > -14) return `${-d} days ago`;
-  if (d > 0 && d < 14) return `in ${d} days`;
-  return new Date(t).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  if (d === 0) return tr('today');
+  if (d === -1) return tr('yesterday');
+  if (d === 1) return tr('tomorrow');
+  if (d < 0 && d > -14) return tr('{n} days ago', { n: -d });
+  if (d > 0 && d < 14) return tr('in {n} days', { n: d });
+  return new Date(t).toLocaleDateString(locale(), { weekday: 'short', month: 'short', day: 'numeric' });
 }
 
 export function fmtEvery(days: number | null): string {
-  if (days === null) return 'once';
-  if (days === 1) return 'every day';
-  if (days === 7) return 'every week';
-  if (days % 7 === 0) return `every ${days / 7} weeks`;
-  if (days === 30) return 'every month';
-  return `every ${days} days`;
+  if (days === null) return tr('once');
+  if (days === 1) return tr('every day');
+  if (days === 7) return tr('every week');
+  if (days % 7 === 0) return tr('every {n} weeks', { n: days / 7 });
+  if (days === 30) return tr('every month');
+  return tr('every {n} days', { n: days });
 }

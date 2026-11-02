@@ -7,6 +7,7 @@ import { normalizeIcsUrl } from '../lib/ics';
 import { fmtTime } from '../lib/time';
 import { useHome } from '../store/useHome';
 import { C, R, themed } from '../theme';
+import { t } from '../i18n';
 
 /** Shows enough of a secret link to recognise it without putting the whole secret on screen. */
 function shortLink(u: string): string {
@@ -46,7 +47,7 @@ export default function CalendarsScreen() {
   const addLink = () => {
     const url = normalizeIcsUrl(link);
     if (!url) {
-      setLinkError("That doesn't look like a link. It should start with https:// or webcal://");
+      setLinkError(t("That doesn't look like a link. It should start with https:// or webcal://"));
       return;
     }
     setLinkError(null);
@@ -55,19 +56,19 @@ export default function CalendarsScreen() {
   };
 
   return (
-    <Screen stack title="Calendars" subtitle="Busy times count as meetings. Gawain never changes your calendar.">
-      <Section title="Calendar link">
+    <Screen stack title={t('Calendars')} subtitle={t('Busy times count as meetings. Gawain never changes your calendar.')}>
+      <Section title={t('Calendar link')}>
         <Text style={styles.help}>
-          Paste your calendar's secret iCal address. It works in the browser and on phones where your work account isn't on the phone.
+          {t("Paste your calendar's secret iCal address. It works in the browser and on phones where your work account isn't on the phone.")}
         </Text>
         <Card style={{ marginTop: 10 }}>
           <Text style={styles.how}>
-            <Text style={styles.bold}>Google Calendar:</Text> on a computer, Settings → click your calendar → Integrate calendar → copy "Secret
-            address in iCal format".
+            <Text style={styles.bold}>Google Calendar:</Text>{' '}
+            {t('on a computer, Settings → click your calendar → Integrate calendar → copy "Secret address in iCal format".')}
           </Text>
           <Text style={[styles.how, { marginTop: 8 }]}>
-            <Text style={styles.bold}>Outlook:</Text> Settings → Calendar → Shared calendars → Publish a calendar → "Can view when I'm busy" →
-            copy the ICS link.
+            <Text style={styles.bold}>Outlook:</Text>{' '}
+            {t('Settings → Calendar → Shared calendars → Publish a calendar → "Can view when I\'m busy" → copy the ICS link.')}
           </Text>
         </Card>
         {icsUrls.map((u) => (
@@ -76,13 +77,13 @@ export default function CalendarsScreen() {
             <Text style={[styles.title, { flex: 1 }]} numberOfLines={1}>
               {shortLink(u)}
             </Text>
-            <Pressable onPress={() => setSettings({ icsUrls: icsUrls.filter((x) => x !== u) })} hitSlop={10} accessibilityLabel="Remove calendar link">
+            <Pressable onPress={() => setSettings({ icsUrls: icsUrls.filter((x) => x !== u) })} hitSlop={10} accessibilityLabel={t('Remove calendar link')}>
               <Icon name="trash-outline" size={20} color={C.muted} />
             </Pressable>
           </View>
         ))}
         <Field
-          label={icsUrls.length ? 'Add another link' : 'Link'}
+          label={t(icsUrls.length ? 'Add another link' : 'Link')}
           value={link}
           onChangeText={setLink}
           onSubmitEditing={addLink}
@@ -92,13 +93,13 @@ export default function CalendarsScreen() {
           keyboardType="url"
         />
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
-          <Button small icon="add" label="Add link" onPress={addLink} disabled={!link.trim()} />
+          <Button small icon="add" label={t('Add link')} onPress={addLink} disabled={!link.trim()} />
           {icsUrls.length > 0 && (
             <Button
               small
               kind="soft"
               icon="refresh"
-              label={checking ? 'Reading…' : 'Read now'}
+              label={t(checking ? 'Reading…' : 'Read now')}
               disabled={checking}
               onPress={() => {
                 setChecking(true);
@@ -111,18 +112,18 @@ export default function CalendarsScreen() {
         {calendarError && icsUrls.length > 0 && <Note icon="alert-circle-outline">{calendarError}</Note>}
         {!calendarError && calendarReadAt && (icsUrls.length > 0 || useCalendar) && (
           <Text style={[styles.help, { marginTop: 10 }]}>
-            {calendarBusy.length} busy time{calendarBusy.length === 1 ? '' : 's'} this week · read at {fmtTime(calendarReadAt, true)}
+            {t(calendarBusy.length === 1 ? '1 busy time this week · read at {time}' : '{n} busy times this week · read at {time}', { n: calendarBusy.length, time: fmtTime(calendarReadAt, true) })}
           </Text>
         )}
         <Text style={[styles.help, { marginTop: 10 }]}>
-          Keep the link private: anyone with it can see your calendar. Gawain keeps it on this device and only uses it to read busy times.
+          {t('Keep the link private: anyone with it can see your calendar. Gawain keeps it on this device and only uses it to read busy times.')}
         </Text>
       </Section>
 
       {CALENDAR_SUPPORTED && useCalendar && (
-        <Section title="Calendars on this phone">
-          {cals === null && <Text style={styles.help}>Loading…</Text>}
-          {cals?.length === 0 && <Text style={styles.help}>No calendars found. Add your work account in the phone's Settings → Calendar → Accounts.</Text>}
+        <Section title={t('Calendars on this phone')}>
+          {cals === null && <Text style={styles.help}>{t('Loading…')}</Text>}
+          {cals?.length === 0 && <Text style={styles.help}>{t("No calendars found. Add your work account in the phone's Settings → Calendar → Accounts.")}</Text>}
           {cals?.map((c) => (
             <Pressable key={c.id} onPress={() => toggle(c.id)} style={styles.row} accessibilityRole="checkbox" accessibilityState={{ checked: selected(c.id) }}>
               <View style={[styles.dot, { backgroundColor: c.color ?? C.muted }]} />

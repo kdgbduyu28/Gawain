@@ -8,6 +8,7 @@ import { lastsDays } from '../lib/pantry';
 import { fmtDay } from '../lib/time';
 import { useHome } from '../store/useHome';
 import { C, themed } from '../theme';
+import { t } from '../i18n';
 
 export default function ItemScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -41,22 +42,22 @@ export default function ItemScreen() {
   const learned = item && !item.lastsDays ? lastsDays(item) : null;
 
   return (
-    <Screen stack title={item ? item.name : 'New pantry item'} right={<Button small label="Save" onPress={save} disabled={!valid} />}>
-      <Field label="Name" value={name} onChangeText={setName} placeholder="e.g. Dish soap" autoFocus={!item} />
-      <Field label="Note (optional)" value={note} onChangeText={setNote} placeholder="e.g. 2 packs, the big bottle" />
+    <Screen stack title={item ? item.name : t('New pantry item')} right={<Button small label={t('Save')} onPress={save} disabled={!valid} />}>
+      <Field label={t('Name')} value={name} onChangeText={setName} placeholder={t('e.g. Dish soap')} autoFocus={!item} />
+      <Field label={t('Note (optional)')} value={note} onChangeText={setNote} placeholder={t('e.g. 2 packs, the big bottle')} />
 
-      <Section title="Aisle">
+      <Section title={t('Aisle')}>
         <Chips>
           {AISLES.map((a) => (
-            <Chip key={a} label={a} active={aisle === a} onPress={() => setAisle(a)} />
+            <Chip key={a} label={t(a)} active={aisle === a} onPress={() => setAisle(a)} />
           ))}
         </Chips>
       </Section>
 
       {stores.length > 0 && (
-        <Section title="Buy it at">
+        <Section title={t('Buy it at')}>
           <Chips>
-            <Chip label="Any store" active={store === null} onPress={() => setStore(null)} />
+            <Chip label={t('Any store')} active={store === null} onPress={() => setStore(null)} />
             {stores.map((s) => (
               <Chip key={s.id} label={s.name} icon="storefront-outline" active={store === s.id} onPress={() => setStore(s.id)} />
             ))}
@@ -65,13 +66,13 @@ export default function ItemScreen() {
       )}
 
       <Section>
-        <ToggleRow label="Keep in pantry" hint="Stays after you buy it so Gawain can track how long it lasts. Off for one-off buys." value={tracked} onChange={setTracked} />
+        <ToggleRow label={t('Keep in pantry')} hint={t('Stays after you buy it so Gawain can track how long it lasts. Off for one-off buys.')} value={tracked} onChange={setTracked} />
         {tracked && (
           <>
-            <Field label="One purchase lasts about … days" value={lasts} onChangeText={(t) => setLasts(t.replace(/\D/g, ''))} keyboardType="number-pad" placeholder={learned ? `${learned} (learned from your purchases)` : 'Leave blank to learn it'} />
+            <Field label={t('One purchase lasts about … days')} value={lasts} onChangeText={(v) => setLasts(v.replace(/\D/g, ''))} keyboardType="number-pad" placeholder={learned ? t('{n} (learned from your purchases)', { n: learned }) : t('Leave blank to learn it')} />
             {item && item.bought.length > 0 && (
               <Text style={styles.help}>
-                Bought {item.bought.length} time{item.bought.length === 1 ? '' : 's'}, last {fmtDay(item.bought[item.bought.length - 1], now)}.
+                {t(item.bought.length === 1 ? 'Bought {n} time, last {day}.' : 'Bought {n} times, last {day}.', { n: item.bought.length, day: fmtDay(item.bought[item.bought.length - 1], now) })}
               </Text>
             )}
           </>
@@ -84,7 +85,7 @@ export default function ItemScreen() {
             small
             kind="danger"
             icon="trash-outline"
-            label="Remove"
+            label={t('Remove')}
             onPress={() => {
               removeItem(item.id);
               back();

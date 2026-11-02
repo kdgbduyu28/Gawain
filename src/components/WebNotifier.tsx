@@ -8,6 +8,7 @@ import { usePlanTimers } from '../lib/usePlanTimers';
 import { registerServiceWorker, showWebNotification } from '../lib/web';
 import { C, MAX_WIDTH, R, themed } from '../theme';
 import { Icon } from './bits';
+import { t } from '../i18n';
 
 const BANNER_MS = 12_000;
 
@@ -33,8 +34,8 @@ export function WebNotifier() {
 
   useEffect(() => {
     if (!banner) return;
-    const t = setTimeout(() => setBanner(null), BANNER_MS);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setBanner(null), BANNER_MS);
+    return () => clearTimeout(timer);
   }, [banner]);
 
   if (!banner) return null;
@@ -53,7 +54,7 @@ export function WebNotifier() {
           <Text style={styles.title}>{banner.title}</Text>
           <Text style={styles.body}>{banner.body}</Text>
         </View>
-        <Pressable onPress={() => setBanner(null)} hitSlop={10} accessibilityLabel="Dismiss">
+        <Pressable onPress={() => setBanner(null)} hitSlop={10} accessibilityLabel={t('Dismiss')}>
           <Icon name="close" size={20} color={C.onColor} />
         </Pressable>
       </Pressable>

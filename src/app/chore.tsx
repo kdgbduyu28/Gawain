@@ -9,6 +9,7 @@ import { useNow } from '../lib/hooks';
 import { DAY, addDays, fmtDay, fmtEvery } from '../lib/time';
 import { useHome } from '../store/useHome';
 import { C, themed } from '../theme';
+import { locale, t } from '../i18n';
 
 const REPEATS: { days: number | null; label: string }[] = [
   { days: null, label: 'Just once' },
@@ -61,15 +62,15 @@ export default function ChoreScreen() {
   const rate = chore ? onTimeRate(history, chore.id) : null;
 
   return (
-    <Screen stack title={chore ? 'Edit chore' : 'New chore'} right={<Button small label="Save" onPress={save} disabled={!valid} />}>
-      <Field label="What" value={name} onChangeText={setName} placeholder="e.g. Clean the fridge" autoFocus={!chore} onSubmitEditing={save} />
+    <Screen stack title={t(chore ? 'Edit chore' : 'New chore')} right={<Button small label={t('Save')} onPress={save} disabled={!valid} />}>
+      <Field label={t('What')} value={name} onChangeText={setName} placeholder={t('e.g. Clean the fridge')} autoFocus={!chore} onSubmitEditing={save} />
 
-      <Section title="Room">
+      <Section title={t('Room')}>
         <Chips>
           {ROOMS.map((r) => (
             <Chip
               key={r}
-              label={r}
+              label={t(r)}
               active={room === r}
               onPress={() => {
                 setRoom(r);
@@ -81,64 +82,65 @@ export default function ChoreScreen() {
         </Chips>
       </Section>
 
-      <Section title="Repeats">
+      <Section title={t('Repeats')}>
         <Chips>
           {REPEATS.map((r) => (
-            <Chip key={r.label} label={r.label} active={everyDays === r.days} onPress={() => setEveryDays(r.days)} />
+            <Chip key={r.label} label={t(r.label)} active={everyDays === r.days} onPress={() => setEveryDays(r.days)} />
           ))}
         </Chips>
         {everyDays !== null && (
           <Field
-            label="Or every … days"
+            label={t('Or every … days')}
             value={String(everyDays)}
             keyboardType="number-pad"
-            onChangeText={(t) => setEveryDays(Math.max(0, parseInt(t.replace(/\D/g, ''), 10) || 0))}
+            onChangeText={(v) => setEveryDays(Math.max(0, parseInt(v.replace(/\D/g, ''), 10) || 0))}
           />
         )}
         <Text style={styles.help}>
           {everyDays === null
-            ? 'Gone from the list once you mark it done.'
-            : `Due ${fmtEvery(everyDays)} after the last time you did it. Doing it late moves the next one too.`}
+            ? t('Gone from the list once you mark it done.')
+            : t('Due {every} after the last time you did it. Doing it late moves the next one too.', { every: fmtEvery(everyDays) })}
         </Text>
       </Section>
 
-      <Section title="Takes about">
+      <Section title={t('Takes about')}>
         <Chips>
           {MINUTES.map((m) => (
             <Chip key={m} label={`${m} min`} active={minutes === m} onPress={() => setMinutes(m)} />
           ))}
         </Chips>
-        <Text style={styles.help}>Used to fit chores into the gaps between your meetings.</Text>
+        <Text style={styles.help}>{t('Used to fit chores into the gaps between your meetings.')}</Text>
       </Section>
 
-      <Section title="Where">
+      <Section title={t('Where')}>
         <Chips>
-          <Chip label="At home" icon="home-outline" active={where === 'home'} onPress={() => setWhere('home')} />
-          <Chip label="Errand (outside)" icon="car-outline" active={where === 'out'} onPress={() => setWhere('out')} />
+          <Chip label={t('At home')} icon="home-outline" active={where === 'home'} onPress={() => setWhere('home')} />
+          <Chip label={t('Errand (outside)')} icon="car-outline" active={where === 'out'} onPress={() => setWhere('out')} />
         </Chips>
-        <Text style={styles.help}>{where === 'out' ? 'Errands come up when you leave home, never in work breaks.' : 'Suggested in your free time at home.'}</Text>
+        <Text style={styles.help}>{t(where === 'out' ? 'Errands come up when you leave home, never in work breaks.' : 'Suggested in your free time at home.')}</Text>
       </Section>
 
       {!chore && everyDays !== null && (
-        <Section title="Last done">
+        <Section title={t('Last done')}>
           <Chips>
             {LAST_DONE.map((o) => (
-              <Chip key={o.label} label={o.label} active={lastDoneAgo === o.daysAgo} onPress={() => setLastDoneAgo(o.daysAgo)} />
+              <Chip key={o.label} label={t(o.label)} active={lastDoneAgo === o.daysAgo} onPress={() => setLastDoneAgo(o.daysAgo)} />
             ))}
           </Chips>
         </Section>
       )}
 
       {chore && (
-        <Section title="History">
+        <Section title={t('History')}>
           <Card>
             <Text style={styles.stat}>
-              {chore.lastDone ? `Last done ${fmtDay(chore.lastDone, now)}` : 'Never marked done'} · {dueLabel(chore, now).text}
+              {chore.lastDone ? t('Last done {day}', { day: fmtDay(chore.lastDone, now) }) : t('Never marked done')} · {dueLabel(chore, now).text}
             </Text>
             {mine.length > 0 && (
               <Text style={styles.help}>
-                {streak(history, chore.id)} on time in a row
-                {rate !== null ? ` · ${Math.round(rate * 100)}% on time lately` : ''} · done {mine.length} time{mine.length === 1 ? '' : 's'}
+                {t('{n} on time in a row', { n: streak(history, chore.id) })}
+                {rate !== null ? ` · ${t('{pct}% on time lately', { pct: Math.round(rate * 100) })}` : ''} ·{' '}
+                {mine.length === 1 ? t('done 1 time') : t('done {n} times', { n: mine.length })}
               </Text>
             )}
             {mine
@@ -146,8 +148,8 @@ export default function ChoreScreen() {
               .reverse()
               .map((h) => (
                 <View key={h.at} style={styles.histRow}>
-                  <Text style={styles.histDate}>{new Date(h.at).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</Text>
-                  <Text style={[styles.histTag, { color: h.late ? C.warnText : C.primaryText }]}>{h.late ? `${h.late} day${h.late > 1 ? 's' : ''} late` : 'On time'}</Text>
+                  <Text style={styles.histDate}>{new Date(h.at).toLocaleDateString(locale(), { weekday: 'short', month: 'short', day: 'numeric' })}</Text>
+                  <Text style={[styles.histTag, { color: h.late ? C.warnText : C.primaryText }]}>{h.late ? (h.late > 1 ? t('{n} days late', { n: h.late }) : t('1 day late')) : t('On time')}</Text>
                 </View>
               ))}
           </Card>
@@ -157,7 +159,7 @@ export default function ChoreScreen() {
                 small
                 kind="soft"
                 icon="checkmark"
-                label="Done yesterday"
+                label={t('Done yesterday')}
                 onPress={() => {
                   markDone(chore.id, now - DAY);
                   back();
@@ -168,7 +170,7 @@ export default function ChoreScreen() {
               small
               kind="soft"
               icon="moon-outline"
-              label="Not today"
+              label={t('Not today')}
               onPress={() => {
                 snooze(chore.id, 1);
                 back();
@@ -178,7 +180,7 @@ export default function ChoreScreen() {
               small
               kind="danger"
               icon="trash-outline"
-              label="Delete"
+              label={t('Delete')}
               onPress={() => {
                 removeChore(chore.id);
                 back();

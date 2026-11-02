@@ -9,6 +9,7 @@ import { supabase } from '../lib/supabase';
 import { fmtTime } from '../lib/time';
 import { IS_WEB } from '../lib/web';
 import { C, themed } from '../theme';
+import { t } from '../i18n';
 
 /** Where Google and email sign-in links come back to. */
 function returnUrl(): string {
@@ -16,11 +17,11 @@ function returnUrl(): string {
 }
 
 function ago(at: number | null): string {
-  if (!at) return 'Not synced yet';
+  if (!at) return t('Not synced yet');
   const min = Math.round((Date.now() - at) / 60_000);
-  if (min < 1) return 'Synced just now';
-  if (min < 60) return `Synced ${min} min ago`;
-  return `Synced at ${fmtTime(at)}`;
+  if (min < 1) return t('Synced just now');
+  if (min < 60) return t('Synced {n} min ago', { n: min });
+  return t('Synced at {time}', { time: fmtTime(at) });
 }
 
 export default function AccountScreen() {
@@ -32,10 +33,10 @@ export default function AccountScreen() {
   }, [code]);
 
   return (
-    <Screen stack title="Account & sync" subtitle="Optional. Gawain works the same without an account.">
+    <Screen stack title={t('Account & sync')} subtitle={t('Optional. Gawain works the same without an account.')}>
       {!configured ? (
         <Section>
-          <Note>Sync isn't set up in this version of Gawain. Everything stays on this device.</Note>
+          <Note>{t("Sync isn't set up in this version of Gawain. Everything stays on this device.")}</Note>
         </Section>
       ) : email ? (
         status === 'choose' ? (
@@ -47,14 +48,12 @@ export default function AccountScreen() {
         <SignIn />
       )}
 
-      <Section title="What syncs">
+      <Section title={t('What syncs')}>
         <Text style={styles.help}>
-          Signed in, your chores, done history, pantry, grocery list, meal plan (with what's been cooked and what's in the kitchen), weekly meetings, work hours and smart-home triggers are kept in your account and synced
-          between your phone and browsers. When two devices change the same thing, the later change wins.
+          {t("Signed in, your chores, done history, pantry, grocery list, meal plan (with what's been cooked and what's in the kitchen), weekly meetings, work hours and smart-home triggers are kept in your account and synced between your phone and browsers. When two devices change the same thing, the later change wins.")}
         </Text>
         <Text style={[styles.help, { marginTop: 8 }]}>
-          Staying on this device only: calendar links (they're secret), which phone calendars to read, saved home and store locations, the
-          store each item is set to, timers, your smart-home link, theme and notification choices.
+          {t("Staying on this device only: calendar links (they're secret), which phone calendars to read, saved home and store locations, the store each item is set to, timers, your smart-home link, theme, language and notification choices.")}
         </Text>
       </Section>
     </Screen>
@@ -94,7 +93,7 @@ function SignIn() {
       const res = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
       if (res.type !== 'success') return;
       const back = new URL(res.url).searchParams.get('code');
-      if (!back) throw new Error('Google sign-in did not finish. Try again.');
+      if (!back) throw new Error(t('Google sign-in did not finish. Try again.'));
       const { error: e2 } = await db.auth.exchangeCodeForSession(back);
       if (e2) throw e2;
     });
@@ -102,7 +101,7 @@ function SignIn() {
   const sendLink = () =>
     run(async () => {
       const to = email.trim();
-      if (!/^\S+@\S+\.\S+$/.test(to)) throw new Error("That doesn't look like an email address.");
+      if (!/^\S+@\S+\.\S+$/.test(to)) throw new Error(t("That doesn't look like an email address."));
       const { error } = await db.auth.signInWithOtp({ email: to, options: { emailRedirectTo: returnUrl(), shouldCreateUser: true } });
       if (error) throw error;
       setSentTo(to);
@@ -116,25 +115,29 @@ function SignIn() {
 
   return (
     <>
-      <Section title="Sign in">
+      <Section title={t('Sign in')}>
         <Text style={styles.help}>
-          Sign in to back up your chores and groceries and use them on more than one device. Whatever is on this device now comes with you.
+          {t('Sign in to back up your chores and groceries and use them on more than one device. Whatever is on this device now comes with you.')}
         </Text>
         <View style={{ marginTop: 14 }}>
-          <Button icon="logo-google" kind="soft" label="Continue with Google" onPress={google} disabled={busy} />
+          <Button icon="logo-google" kind="soft" label={t('Continue with Google')} onPress={google} disabled={busy} />
         </View>
       </Section>
-      <Section title="Or with email">
+      <Section title={t('Or with email')}>
         {sentTo ? (
           <Card>
             <Text style={styles.body}>
-              We sent a sign-in link to {sentTo}. Open it in this {IS_WEB ? 'browser' : 'phone'}; a link opened somewhere else signs in there
-              instead. If the email has a code, you can type it here.
+              {t(
+                IS_WEB
+                  ? 'We sent a sign-in link to {email}. Open it in this browser; a link opened somewhere else signs in there instead. If the email has a code, you can type it here.'
+                  : 'We sent a sign-in link to {email}. Open it on this phone; a link opened somewhere else signs in there instead. If the email has a code, you can type it here.',
+                { email: sentTo },
+              )}
             </Text>
-            <Field label="Code (if the email has one)" value={token} onChangeText={setToken} keyboardType="number-pad" autoComplete="one-time-code" maxLength={10} onSubmitEditing={verify} />
+            <Field label={t('Code (if the email has one)')} value={token} onChangeText={setToken} keyboardType="number-pad" autoComplete="one-time-code" maxLength={10} onSubmitEditing={verify} />
             <View style={styles.row}>
-              <Button label="Sign in" onPress={verify} disabled={busy || token.trim().length < 6} />
-              <Button kind="ghost" label="Use another email" onPress={() => setSentTo(null)} />
+              <Button label={t('Sign in')} onPress={verify} disabled={busy || token.trim().length < 6} />
+              <Button kind="ghost" label={t('Use another email')} onPress={() => setSentTo(null)} />
             </View>
           </Card>
         ) : (
@@ -149,7 +152,7 @@ function SignIn() {
               onSubmitEditing={sendLink}
             />
             <View style={styles.row}>
-              <Button icon="mail-outline" label="Email me a sign-in link" onPress={sendLink} disabled={busy || !email.trim()} />
+              <Button icon="mail-outline" label={t('Email me a sign-in link')} onPress={sendLink} disabled={busy || !email.trim()} />
             </View>
           </>
         )}
@@ -163,27 +166,29 @@ function SignedIn() {
   const { email, status, error, lastSyncedAt, pending } = useSync();
   const line =
     status === 'syncing'
-      ? 'Syncing…'
+      ? t('Syncing…')
       : status === 'offline'
-        ? `Offline. ${pending ? `${pending} change${pending === 1 ? '' : 's'} will sync when you're back online.` : "Changes will sync when you're back online."}`
+        ? pending
+          ? t(pending === 1 ? "Offline. 1 change will sync when you're back online." : "Offline. {n} changes will sync when you're back online.", { n: pending })
+          : t("Offline. Changes will sync when you're back online.")
         : status === 'error'
-          ? "Couldn't sync"
+          ? t("Couldn't sync")
           : ago(lastSyncedAt);
   return (
-    <Section title="Signed in">
+    <Section title={t('Signed in')}>
       <Card>
         <Text style={styles.title}>{email}</Text>
         <Text style={styles.body}>{line}</Text>
         {status === 'error' && error && <Text style={styles.error}>{error}</Text>}
         <View style={styles.row}>
-          <Button small kind="soft" icon="sync-outline" label="Sync now" onPress={() => syncNow()} disabled={status === 'syncing'} />
+          <Button small kind="soft" icon="sync-outline" label={t('Sync now')} onPress={() => syncNow()} disabled={status === 'syncing'} />
           <Button
             small
             kind="ghost"
             icon="log-out-outline"
-            label="Sign out"
+            label={t('Sign out')}
             onPress={async () => {
-              if (await confirm('Sign out?', 'Everything stays on this device. It just stops syncing.', 'Sign out')) signOut();
+              if (await confirm(t('Sign out?'), t('Everything stays on this device. It just stops syncing.'), t('Sign out'))) signOut();
             }}
           />
         </View>
@@ -195,20 +200,19 @@ function SignedIn() {
 function ChooseFirstSync() {
   const email = useSync((s) => s.email);
   return (
-    <Section title="Put your data together">
+    <Section title={t('Put your data together')}>
       <Card>
-        <Text style={styles.title}>{email} already has chores or groceries</Text>
+        <Text style={styles.title}>{t('{email} already has chores or groceries', { email: email ?? '' })}</Text>
         <Text style={styles.body}>
-          This device has some too. Combine them to keep both (anything that's on both stays as the account has it), or replace what's here
-          with the account's.
+          {t("This device has some too. Combine them to keep both (anything that's on both stays as the account has it), or replace what's here with the account's.")}
         </Text>
         <View style={styles.row}>
-          <Button label="Combine" icon="git-merge-outline" onPress={() => chooseFirstSync('merge')} />
+          <Button label={t('Combine')} icon="git-merge-outline" onPress={() => chooseFirstSync('merge')} />
           <Button
             kind="danger"
-            label="Use the account's"
+            label={t("Use the account's")}
             onPress={async () => {
-              if (await confirm("Replace this device's data?", "Chores, history, groceries and meetings here are replaced with the account's.", 'Replace')) {
+              if (await confirm(t("Replace this device's data?"), t("Chores, history, groceries and meetings here are replaced with the account's."), t('Replace'))) {
                 await chooseFirstSync('replace');
                 router.replace('/');
               }
@@ -216,7 +220,7 @@ function ChooseFirstSync() {
           />
         </View>
         <View style={{ marginTop: 6 }}>
-          <Button small kind="ghost" label="Sign out instead" onPress={() => signOut()} />
+          <Button small kind="ghost" label={t('Sign out instead')} onPress={() => signOut()} />
         </View>
       </Card>
     </Section>

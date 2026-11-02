@@ -6,6 +6,7 @@
  * press counts exactly like ticking the chore, and a washer that finishes during
  * a meeting reminds you after it.
  */
+import { t as tr } from '../i18n';
 import { Chore, Done, withDone } from './chores';
 import { Timer } from './reminders';
 import { HOUR, MIN } from './time';
@@ -83,7 +84,7 @@ export function applyEvents(s: HomeState, events: HomeEvent[], now: number, maxH
       if (c.lastDone !== null && Math.abs(ev.at - c.lastDone) < SAME_PRESS) continue;
       const r = withDone(chores, history, c.id, ev.at, maxHistory)!;
       ({ chores, history } = r);
-      log.push(`${c.name} done`);
+      log.push(tr('{name} done', { name: c.name }));
       continue;
     }
 
@@ -101,7 +102,7 @@ export function applyEvents(s: HomeState, events: HomeEvent[], now: number, maxH
         ...(t.reportsFinish ? { waitForFinish: true } : {}),
       };
       timers = [...timers.filter((x) => x.id !== id), timer];
-      log.push(`${t.name} started`);
+      log.push(tr('{name} started', { name: t.name }));
       continue;
     }
 
@@ -127,7 +128,7 @@ export function applyEvents(s: HomeState, events: HomeEvent[], now: number, maxH
       remindFrom: now - ev.at < REMIND_WITHIN ? now + 2_000 : undefined,
     };
     timers = timers.some((x) => x.id === ended.id) ? timers.map((x) => (x.id === ended.id ? ended : x)) : [...timers, ended];
-    log.push(`${t.name} finished`);
+    log.push(tr('{name} finished', { name: t.name }));
   }
 
   return { chores, history, timers, triggers, log };

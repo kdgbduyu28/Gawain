@@ -7,16 +7,17 @@ import { fmtDay, fmtEvery, fmtMinutes } from '../lib/time';
 import { useHome } from '../store/useHome';
 import { C, R, themed } from '../theme';
 import { Check, Icon } from './bits';
+import { t } from '../i18n';
 
 export function dueLabel(c: Chore, now: number): { text: string; tone: 'danger' | 'warn' | 'muted' | 'ok' } {
   const s = status(c, now);
-  if (s === 'new') return { text: 'Not tracked yet', tone: 'muted' };
+  if (s === 'new') return { text: t('Not tracked yet'), tone: 'muted' };
   if (s === 'overdue') {
     const d = daysLate(c, now);
-    return { text: d === 1 ? '1 day late' : `${d} days late`, tone: 'danger' };
+    return { text: d === 1 ? t('1 day late') : t('{n} days late', { n: d }), tone: 'danger' };
   }
-  if (s === 'today') return { text: c.everyDays === null ? 'To do' : 'Due today', tone: 'warn' };
-  return { text: `Due ${fmtDay(dueAt(c), now)}`, tone: s === 'soon' ? 'ok' : 'muted' };
+  if (s === 'today') return { text: t(c.everyDays === null ? 'To do' : 'Due today'), tone: 'warn' };
+  return { text: t('Due {day}', { day: fmtDay(dueAt(c), now) }), tone: s === 'soon' ? 'ok' : 'muted' };
 }
 
 export function ChoreRow({ chore, now, hideRoom }: { chore: Chore; now: number; hideRoom?: boolean }) {
@@ -24,7 +25,7 @@ export function ChoreRow({ chore, now, hideRoom }: { chore: Chore; now: number; 
   const due = dueLabel(chore, now);
   const toneColor = { danger: C.dangerText, warn: C.warnText, muted: C.muted, ok: C.primaryText }[due.tone];
   const meta = [fmtEvery(chore.everyDays), fmtMinutes(chore.minutes)];
-  if (!hideRoom && chore.where === 'out') meta.unshift('Errand');
+  if (!hideRoom && chore.where === 'out') meta.unshift(t('Errand'));
   return (
     <Pressable
       onPress={() => router.push({ pathname: '/chore', params: { id: chore.id } })}
@@ -45,7 +46,7 @@ export function ChoreRow({ chore, now, hideRoom }: { chore: Chore; now: number; 
         </Text>
       </View>
       <Check
-        label={`Mark ${chore.name} done`}
+        label={t('Mark {name} done', { name: chore.name })}
         onPress={() => {
           haptic();
           markDone(chore.id);

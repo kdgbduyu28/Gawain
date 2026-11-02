@@ -151,7 +151,7 @@ export const INGREDIENTS: Ingredient[] = [
 
   // Eggs, dairy, tofu, legumes
   I('egg', 'Eggs', DAIRY, 'pc', 30, 'tray of 30', 255, { groups: ['egg'], src: [{ da: 'Chicken Egg (White, Medium)' }, { psa: 'Egg, Chicken, Medium' }], aka: ['egg', 'eggs', 'itlog'] }),
-  I('milk', 'Fresh milk', DAIRY, 'ml', 1000, '1 L carton', 105, { groups: ['dairy'], aka: ['milk', 'fresh milk'] }),
+  I('milk', 'Fresh milk', DAIRY, 'ml', 1000, '1 L carton', 105, { groups: ['dairy'], aka: ['milk', 'fresh milk', 'gatas'] }),
   I('evap_milk', 'Evaporated milk', DAIRY, 'ml', 370, '370 ml can', 48, { groups: ['dairy'], src: [{ srp: 'Evaporated Milk' }], aka: ['evaporada', 'evaporated milk'] }),
   I('cheese', 'Cheese', DAIRY, 'g', 165, '165 g block', 75, { groups: ['dairy'], aka: ['cheese', 'eden'] }),
   I('butter', 'Butter', DAIRY, 'g', 225, '225 g bar', 135, { groups: ['dairy'], aka: ['butter'] }),
@@ -213,7 +213,7 @@ export const INGREDIENTS: Ingredient[] = [
   I('misua', 'Misua', GRAIN, 'g', 100, '100 g pack', 22, { groups: ['gluten'], aka: ['misua', 'miswa'] }),
   I('instant_noodles', 'Instant mami noodles', GRAIN, 'g', 55, '55 g pack', 9, { groups: ['gluten'], src: [{ srp: 'Instant Mami Noodles Chicken & Beef Flavor' }], aka: ['instant noodles', 'mami', 'lucky me'] }),
   I('pandesal', 'Pandesal', GRAIN, 'pc', 10, 'pack of 10', 28, { groups: ['gluten'], aka: ['pandesal', 'bread rolls'] }),
-  I('bread', 'Sliced bread', GRAIN, 'g', 450, '450 g loaf', 44, { groups: ['gluten'], src: [{ srp: 'Bread', item: 'Tasty' }], aka: ['bread', 'tasty', 'loaf'] }),
+  I('bread', 'Sliced bread', GRAIN, 'g', 450, '450 g loaf', 44, { groups: ['gluten'], src: [{ srp: 'Bread', item: 'Tasty' }], aka: ['bread', 'tasty', 'loaf', 'tinapay'] }),
   I('tortilla', 'Flour tortillas', GRAIN, 'pc', 8, 'pack of 8', 120, { groups: ['gluten'], aka: ['tortilla', 'tortillas', 'wraps'] }),
   I('oats', 'Rolled oats', GRAIN, 'g', 400, '400 g pack', 95, { groups: ['gluten'], aka: ['oats', 'oatmeal'] }),
   I('flour', 'Flour', PANTRY, 'g', 1000, 'kg', 60, { groups: ['gluten'], staple: true, aka: ['flour', 'harina'] }),

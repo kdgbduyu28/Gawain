@@ -6,6 +6,7 @@ import { fmtClock } from '../lib/time';
 import { IS_WEB } from '../lib/web';
 import { useHome } from '../store/useHome';
 import { C, themed } from '../theme';
+import { t } from '../i18n';
 
 const SITE = process.env.EXPO_PUBLIC_SITE_URL ?? 'https://gawain-ccn.pages.dev';
 
@@ -30,8 +31,8 @@ export default function SpeakerScreen() {
     setBusy(false);
     if ('error' in r) return setMsg(r.error);
     setFound(r);
-    if (!r.speakers.length) setMsg('No speakers found. Add your Sonos, Google Cast or other speaker to Home Assistant first.');
-    else if (!r.voices.length) setMsg('No voices found. Add a text-to-speech service in Home Assistant, like Google Translate text-to-speech (free) or Home Assistant Cloud.');
+    if (!r.speakers.length) setMsg(t('No speakers found. Add your Sonos, Google Cast or other speaker to Home Assistant first.'));
+    else if (!r.voices.length) setMsg(t('No voices found. Add a text-to-speech service in Home Assistant, like Google Translate text-to-speech (free) or Home Assistant Cloud.'));
     // Pick the only choice, or keep what was picked before.
     const patch: Partial<Announce> = {};
     if (r.speakers.length === 1 && !a.speaker) patch.speaker = r.speakers[0].id;
@@ -42,35 +43,35 @@ export default function SpeakerScreen() {
   const test = async () => {
     setBusy(true);
     setMsg(null);
-    const r = await speak(a, "Hi, it's Gawain. Reminders will sound like this.", IS_WEB);
+    const r = await speak(a, t("Hi, it's Gawain. Reminders will sound like this."), IS_WEB);
     setBusy(false);
-    setMsg(r.ok ? 'Sent. You should hear it on the speaker in a moment.' : r.error);
+    setMsg(r.ok ? t('Sent. You should hear it on the speaker in a moment.') : r.error);
   };
 
   return (
-    <Screen stack title="Say reminders out loud" subtitle="On a Sonos, Google Nest or any speaker in Home Assistant.">
+    <Screen stack title={t('Say reminders out loud')} subtitle={t('On a Sonos, Google Nest or any speaker in Home Assistant.')}>
       <Section>
         <Card>
           <ToggleRow
-            label="Say reminders on a speaker"
-            hint={ready(a) ? undefined : 'Connect Home Assistant and pick a speaker below first.'}
+            label={t('Say reminders on a speaker')}
+            hint={ready(a) ? undefined : t('Connect Home Assistant and pick a speaker below first.')}
             value={a.on}
             disabled={!ready(a) && !a.on}
             onChange={(on) => set({ on })}
           />
-          <ToggleRow label="Appliance timers" hint='"Washer is done", after your meeting if you were in one' value={a.timers} onChange={(timers) => set({ timers })} />
-          <ToggleRow label="Free-time suggestions" hint="When a gap fits a chore" value={a.nudges} onChange={(nudges) => set({ nudges })} />
-          <ToggleRow label="Morning summary" value={a.digest} onChange={(digest) => set({ digest })} />
+          <ToggleRow label={t('Appliance timers')} hint='"Washer is done", after your meeting if you were in one' value={a.timers} onChange={(timers) => set({ timers })} />
+          <ToggleRow label={t('Free-time suggestions')} hint={t('When a gap fits a chore')} value={a.nudges} onChange={(nudges) => set({ nudges })} />
+          <ToggleRow label={t('Morning summary')} value={a.digest} onChange={(digest) => set({ digest })} />
           <Text style={styles.hint}>
-            {`Never during a meeting, and only between ${fmtClock(dayStart)} and ${fmtClock(dayEnd)} (your day in Work schedule).`}
-            {!notifications ? ' Reminders are off in Settings, so nothing will be said until you turn them on.' : ''}
+            {t('Never during a meeting, and only between {start} and {end} (your day in Work schedule).', { start: fmtClock(dayStart), end: fmtClock(dayEnd) })}
+            {!notifications ? ` ${t('Reminders are off in Settings, so nothing will be said until you turn them on.')}` : ''}
           </Text>
         </Card>
       </Section>
 
       <Section title="Home Assistant">
         <Field
-          label="Address"
+          label={t('Address')}
           value={a.url}
           onChangeText={(url) => set({ url })}
           placeholder="https://abc123.ui.nabu.casa"
@@ -80,29 +81,29 @@ export default function SpeakerScreen() {
         />
         {insecure && (
           <Text style={[styles.hint, { color: C.dangerText }]}>
-            Browsers block http:// addresses from an https page. Use your Home Assistant Cloud (Nabu Casa) or Cloudflare Tunnel address.
+            {t('Browsers block http:// addresses from an https page. Use your Home Assistant Cloud (Nabu Casa) or Cloudflare Tunnel address.')}
           </Text>
         )}
         <Field
-          label="Long-lived access token"
+          label={t('Long-lived access token')}
           value={a.token}
           onChangeText={(token) => set({ token })}
-          placeholder="From your Home Assistant profile → Security"
+          placeholder={t('From your Home Assistant profile → Security')}
           autoCapitalize="none"
           autoCorrect={false}
           secureTextEntry
         />
-        <Text style={styles.hint}>Kept only on this device and sent only to your Home Assistant. Backups leave it out.</Text>
+        <Text style={styles.hint}>{t('Kept only on this device and sent only to your Home Assistant. Backups leave it out.')}</Text>
         <View style={styles.buttons}>
-          <Button small kind="soft" icon="search" label="Find speakers" onPress={look} disabled={!canLook || busy} />
+          <Button small kind="soft" icon="search" label={t('Find speakers')} onPress={look} disabled={!canLook || busy} />
         </View>
       </Section>
 
       {(found || a.speaker) && (
-        <Section title="Speaker and voice">
+        <Section title={t('Speaker and voice')}>
           {found?.speakers.length ? (
             <>
-              <Label>Speaker</Label>
+              <Label>{t('Speaker')}</Label>
               <Chips>
                 {found.speakers.map((e) => (
                   <Chip key={e.id} icon="volume-high-outline" label={e.name} active={a.speaker === e.id} onPress={() => set({ speaker: e.id })} />
@@ -110,11 +111,11 @@ export default function SpeakerScreen() {
               </Chips>
             </>
           ) : (
-            <Field label="Speaker" value={a.speaker} onChangeText={(speaker) => set({ speaker: speaker.trim() })} placeholder="media_player.kitchen" autoCapitalize="none" />
+            <Field label={t('Speaker')} value={a.speaker} onChangeText={(speaker) => set({ speaker: speaker.trim() })} placeholder="media_player.kitchen" autoCapitalize="none" />
           )}
           {found?.voices.length ? (
             <View style={{ marginTop: 14 }}>
-              <Label>Voice</Label>
+              <Label>{t('Voice')}</Label>
               <Chips>
                 {found.voices.map((e) => (
                   <Chip key={e.id} icon="chatbubble-ellipses-outline" label={e.name} active={a.tts === e.id} onPress={() => set({ tts: e.id })} />
@@ -122,16 +123,16 @@ export default function SpeakerScreen() {
               </Chips>
             </View>
           ) : (
-            <Field label="Voice" value={a.tts} onChangeText={(tts) => set({ tts: tts.trim() })} placeholder="tts.google_en_com" autoCapitalize="none" />
+            <Field label={t('Voice')} value={a.tts} onChangeText={(tts) => set({ tts: tts.trim() })} placeholder="tts.google_en_com" autoCapitalize="none" />
           )}
           <View style={styles.buttons}>
-            <Button small icon="volume-high-outline" label="Say a test" onPress={test} disabled={!ready(a) || busy} />
+            <Button small icon="volume-high-outline" label={t('Say a test')} onPress={test} disabled={!ready(a) || busy} />
           </View>
           <View style={{ marginTop: 18 }}>
-            <Label>Rice cooker plug (optional)</Label>
+            <Label>{t('Rice cooker plug (optional)')}</Label>
             {found?.switches.length ? (
               <Chips>
-                <Chip label="None" active={!a.ricePlug} onPress={() => set({ ricePlug: '' })} />
+                <Chip label={t('None')} active={!a.ricePlug} onPress={() => set({ ricePlug: '' })} />
                 {found.switches.map((e) => (
                   <Chip key={e.id} icon="power-outline" label={e.name} active={a.ricePlug === e.id} onPress={() => set({ ricePlug: e.id })} />
                 ))}
@@ -140,7 +141,7 @@ export default function SpeakerScreen() {
               <Field value={a.ricePlug} onChangeText={(ricePlug) => set({ ricePlug: ricePlug.trim() })} placeholder="switch.rice_cooker" autoCapitalize="none" />
             )}
             <Text style={styles.hint}>
-              A smart plug the rice cooker is plugged into, with the switch already down. Meal plans can then switch it on at the right time before a meal, while Gawain is open.
+              {t('A smart plug the rice cooker is plugged into, with the switch already down. Meal plans can then switch it on at the right time before a meal, while Gawain is open.')}
             </Text>
           </View>
         </Section>
@@ -152,17 +153,17 @@ export default function SpeakerScreen() {
         </Section>
       )}
 
-      <Section title="Good to know">
+      <Section title={t('Good to know')}>
         <Card>
           {[
             IS_WEB
-              ? `In the browser, allow this site in Home Assistant: Settings → System → Network → HTTP server → CORS allowed origins → add ${SITE}.`
-              : 'On a phone, reminders are said while Gawain is open. A laptop with Gawain open all day is the most reliable place for this.',
-            "Turn this on in one place only. Every device with it on speaks, so you'd hear reminders twice.",
-            'Free voices: add "Google Translate text-to-speech" in Home Assistant (Settings → Devices & services). Home Assistant Cloud has more natural ones.',
-          ].map((t) => (
-            <Text key={t} style={[styles.body, { marginBottom: 8 }]}>
-              {`• ${t}`}
+              ? t('In the browser, allow this site in Home Assistant: Settings → System → Network → HTTP server → CORS allowed origins → add {site}.', { site: SITE })
+              : t('On a phone, reminders are said while Gawain is open. A laptop with Gawain open all day is the most reliable place for this.'),
+            t("Turn this on in one place only. Every device with it on speaks, so you'd hear reminders twice."),
+            t('Free voices: add "Google Translate text-to-speech" in Home Assistant (Settings → Devices & services). Home Assistant Cloud has more natural ones.'),
+          ].map((line) => (
+            <Text key={line} style={[styles.body, { marginBottom: 8 }]}>
+              {`• ${line}`}
             </Text>
           ))}
         </Card>

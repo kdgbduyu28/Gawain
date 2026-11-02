@@ -46,7 +46,6 @@
 - Planner: rules first (allergies, dislikes, restrictions, equipment), then scoring (cuisine, vibe, goals, uses what you have, shares ingredients, cost vs budget, no repeated dish families, quick weekday lunches), then swaps until it fits the budget. Batch cooking turns dinner into the next day's lunch
 - Plan screen: expected groceries vs budget, days and meals, shuffle. Dish screen: scaled ingredients with prices, steps, sides to add, cheaper swaps. Grocery list in aisle order with staples apart; one tap puts it on the Groceries list
 - "Add to chores" makes a one-off Kitchen chore on the planned day (plus a marinate/soak chore the day before when a recipe needs it), so cooking fits around meetings like any chore
-- Plan and answers are stored on the device only (not synced yet)
 - Ahead of NeatEat (2026-10-20):
   - Calendar-aware: days with 4+ hours of meetings get quick dishes; light days get the slow ones; weekday lunches stay quick. The day header says so
   - Price watch: each ingredient's move over the last month (DA daily / PSA monthly via Presyo); dishes whose ingredients jumped are avoided, ones that got cheaper are favoured; "Swap" link from a rising ingredient
@@ -57,7 +56,7 @@
   - One-tap timers on recipe steps that mention a time (meeting-aware like appliance timers)
   - Household sync of the meal plan (2026-10-20): answers, plan, cooked dishes, "Cook" chore links and kitchen stock sync through a new `meals` table (migration 20261020120000_meals.sql, applied LIVE 2026-10-20); prices stay per device
   - Nutrition (2026-10-20): per adult portion on each dish and per person per day on the Meals tab (kcal, protein, carbs, fat, fiber, sodium vs FDA PH label values / WHO sodium), salty-dish warning, frying oil counted at what's absorbed. Values are approximate per-100 g figures compiled into lib/meals/nutrition.ts, not pulled from FNRI's database
-  - Filipino language (2026-10-20): Settings → Appearance → Language. Covers the tab bar and the whole meal planner; recipe steps, ingredient names and the rest of the app are still English
+  - Filipino language (2026-10-20): Settings → Appearance → Language. Covers the tab bar and the whole meal planner; recipe steps and ingredient names are still English
   - Outside-the-box batch (2026-10-20):
     - Payday-aware budget (15th/30th etc.): week before payday ×0.85 "petsa de peligro", week after ×1.15
     - PH calendar: holidays by law (Easter-based Holy Week, last-Monday Heroes Day; Eid not included, proclaimed yearly), no baon before a holiday, handaan dishes on holidays and Noche Buena/Media Noche, optional meatless Fridays in Lent
@@ -67,3 +66,9 @@
     - Start-by times around meetings; rice-cooker smart plug through Home Assistant (switch.turn_on at the right time, only while Gawain is open)
     - Hands-free cook mode: big steps, read aloud and voice commands (browser only; phones would need native speech modules), keeps screen awake
     - Palengke route order + cash to bring; Handaan party calculator; Who paid (even split, synced)
+
+## Built (2026-11-02)
+
+- Filipino for the whole app: Today, Chores, Groceries, Settings and every screen they open (calendars, schedule, places, account, smart home, speaker, timers), notifications, away reminders, undo bar and error messages. Language choice on the welcome screen too; starter chores and pantry items are saved in the language picked (pantry names like "Itlog" still match the meal planner's ingredients). Recipe steps and ingredient names stay English
+- The i18n test now covers every screen: every t() key has Filipino, and no sentence is written straight into a screen or a prop without t()
+

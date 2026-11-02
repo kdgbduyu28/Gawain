@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { Chore, status } from './chores';
 import { Busy, Gap, Schedule, Suggestion, gapsOn, remindAt, suggest } from './gaps';
 import { Item, runningOutSoon } from './pantry';
@@ -39,8 +40,8 @@ const MAX_NUDGES = 6;
 export function list(names: string[], max = 3): string {
   const shown = names.slice(0, max);
   const more = names.length - shown.length;
-  const joined = shown.length > 1 ? `${shown.slice(0, -1).join(', ')} and ${shown[shown.length - 1]}` : (shown[0] ?? '');
-  return more > 0 ? `${shown.join(', ')} and ${more} more` : joined;
+  const joined = shown.length > 1 ? t('{names} and {last}', { names: shown.slice(0, -1).join(', '), last: shown[shown.length - 1] }) : (shown[0] ?? '');
+  return more > 0 ? t('{names} and {n} more', { names: shown.join(', '), n: more }) : joined;
 }
 
 /** Notification text for one suggestion, e.g. "20 free minutes before Standup". */
@@ -50,21 +51,21 @@ export function nudgeText(s: Suggestion): { title: string; body: string } {
   const what = s.chores.length === 1 ? `${names[0]}?` : `${list(names)}?`;
   if (gap.next) {
     return {
-      title: `${fmtMinutes(gap.minutes)} free before ${gap.next.title || 'your next meeting'} at ${fmtTime(gap.next.start)}`,
+      title: t('{time} free before {meeting} at {at}', { time: fmtMinutes(gap.minutes), meeting: gap.next.title || t('your next meeting'), at: fmtTime(gap.next.start) }),
       body: what,
     };
   }
-  if (gap.work) return { title: 'Quick break?', body: what };
-  return { title: `Free until ${fmtTime(gap.end, true)}`, body: `Good time for ${what.charAt(0).toLowerCase()}${what.slice(1)}` };
+  if (gap.work) return { title: t('Quick break?'), body: what };
+  return { title: t('Free until {time}', { time: fmtTime(gap.end, true) }), body: t('Good time for {what}', { what: `${what.charAt(0).toLowerCase()}${what.slice(1)}` }) };
 }
 
-export function timerText(t: Timer, busy: Busy[]): { at: number; title: string; body: string } {
-  const r = remindAt(Math.max(t.endsAt, t.remindFrom ?? 0), busy);
-  if (!r.during) return { at: r.at, title: `${t.label} is done`, body: 'Finished just now.' };
+export function timerText(timer: Timer, busy: Busy[]): { at: number; title: string; body: string } {
+  const r = remindAt(Math.max(timer.endsAt, timer.remindFrom ?? 0), busy);
+  if (!r.during) return { at: r.at, title: t('{name} is done', { name: timer.label }), body: t('Finished just now.') };
   return {
     at: r.at,
-    title: `${t.label} is done`,
-    body: `It finished at ${fmtTime(t.endsAt)} during ${r.during.title || 'your meeting'}. You're free now.`,
+    title: t('{name} is done', { name: timer.label }),
+    body: t("It finished at {time} during {meeting}. You're free now.", { time: fmtTime(timer.endsAt), meeting: r.during.title || t('your meeting') }),
   };
 }
 
@@ -72,15 +73,15 @@ export function timerText(t: Timer, busy: Busy[]): { at: number; title: string; 
 export function plan(s: PlanInput, now: number): Planned[] {
   const out: Planned[] = [];
 
-  for (const t of s.timers) {
+  for (const tm of s.timers) {
     // A smart plug switches on right on time, meeting or not.
-    if (t.plug) {
-      if (t.endsAt > now) out.push({ id: `plug:${t.id}`, title: t.label, body: 'Switched on through Home Assistant.', href: '/', at: t.endsAt });
+    if (tm.plug) {
+      if (tm.endsAt > now) out.push({ id: `plug:${tm.id}`, title: tm.label, body: t('Switched on through Home Assistant.'), href: '/', at: tm.endsAt });
       continue;
     }
-    if (t.waitForFinish) continue;
-    const r = timerText(t, s.busy);
-    if (r.at > now) out.push({ id: `timer:${t.id}`, title: r.title, body: r.body, href: '/', at: r.at });
+    if (tm.waitForFinish) continue;
+    const r = timerText(tm, s.busy);
+    if (r.at > now) out.push({ id: `timer:${tm.id}`, title: r.title, body: r.body, href: '/', at: r.at });
   }
 
   if (s.gapNudges) {
@@ -110,12 +111,12 @@ export function plan(s: PlanInput, now: number): Planned[] {
       const soon = runningOutSoon(s.items, when).length;
       if (!due.length && !onList && !soon) continue;
       const parts: string[] = [];
-      if (due.length) parts.push(`${due.length} chore${due.length > 1 ? 's' : ''} due`);
-      if (onList) parts.push(`${onList} on the grocery list`);
-      if (soon) parts.push(`${soon} running low soon`);
+      if (due.length) parts.push(due.length > 1 ? t('{n} chores due', { n: due.length }) : t('1 chore due'));
+      if (onList) parts.push(t('{n} on the grocery list', { n: onList }));
+      if (soon) parts.push(t('{n} running low soon', { n: soon }));
       out.push({
         id: `digest:${startOfDay(when)}`,
-        title: due.length ? `Today: ${list(due.map((c) => c.name))}` : 'Groceries',
+        title: due.length ? t('Today: {names}', { names: list(due.map((c) => c.name)) }) : t('Groceries'),
         body: parts.join(' · '),
         href: '/',
         at: when,
@@ -140,9 +141,9 @@ export function awayText(
 
   const lines: string[] = [];
   if (list_.length) lines.push(list(list_.map((i) => i.name), 4));
-  if (soon.length) lines.push(`Probably running low: ${list(soon.map((i) => i.name), 3)}`);
-  if (errands.length) lines.push(`Errands: ${list(errands.map((c) => c.name), 3)}`);
-  const count = list_.length ? `${list_.length} item${list_.length > 1 ? 's' : ''} on your list` : 'Errands to run';
-  const title = where.kind === 'left-home' ? `You're out. ${count}` : `At ${where.name}. ${count}`;
+  if (soon.length) lines.push(t('Probably running low: {names}', { names: list(soon.map((i) => i.name), 3) }));
+  if (errands.length) lines.push(t('Errands: {names}', { names: list(errands.map((c) => c.name), 3) }));
+  const count = list_.length ? (list_.length > 1 ? t('{n} items on your list', { n: list_.length }) : t('1 item on your list')) : t('Errands to run');
+  const title = where.kind === 'left-home' ? t("You're out. {count}", { count }) : t('At {place}. {count}', { place: where.name, count });
   return { title, body: lines.join('\n') };
 }

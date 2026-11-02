@@ -6,6 +6,7 @@ import { TIMER_PRESETS } from '../data/starters';
 import { KEY_RE, Trigger, keyFrom } from '../lib/smarthome';
 import { useHome } from '../store/useHome';
 import { C } from '../theme';
+import { t } from '../i18n';
 
 const BUTTON_ICON = 'radio-button-on-outline';
 const APPLIANCE_ICON = 'flash-outline';
@@ -50,12 +51,12 @@ export default function TriggerScreen() {
   };
 
   return (
-    <Screen stack title={trigger ? 'Edit trigger' : 'New trigger'} right={<Button small label="Save" onPress={save} disabled={!valid} />}>
-      <Section title="What it does">
+    <Screen stack title={t(trigger ? 'Edit trigger' : 'New trigger')} right={<Button small label={t('Save')} onPress={save} disabled={!valid} />}>
+      <Section title={t('What it does')}>
         <Chips>
           <Chip
             icon={BUTTON_ICON}
-            label="Marks a chore done"
+            label={t('Marks a chore done')}
             active={kind === 'chore'}
             onPress={() => {
               setKind('chore');
@@ -64,7 +65,7 @@ export default function TriggerScreen() {
           />
           <Chip
             icon={APPLIANCE_ICON}
-            label="Appliance timer"
+            label={t('Appliance timer')}
             active={kind === 'appliance'}
             onPress={() => {
               setKind('appliance');
@@ -73,14 +74,14 @@ export default function TriggerScreen() {
           />
         </Chips>
         <Text style={{ color: C.muted, fontSize: 13, lineHeight: 18, marginTop: 8 }}>
-          {kind === 'chore'
+          {t(kind === 'chore'
             ? 'For a button, an NFC tag or a robot vacuum. Counts exactly like ticking the chore yourself; a second press within 30 minutes is ignored.'
-            : 'For a smart plug on the washer or dryer. "started" starts the timer, "finished" ends it and reminds you, after your meeting if you\'re in one.'}
+            : 'For a smart plug on the washer or dryer. "started" starts the timer, "finished" ends it and reminds you, after your meeting if you\'re in one.')}
         </Text>
       </Section>
 
       {kind === 'chore' ? (
-        <Section title="Which chore">
+        <Section title={t('Which chore')}>
           {chores.length ? (
             <Chips>
               {chores.map((c) => (
@@ -96,20 +97,20 @@ export default function TriggerScreen() {
               ))}
             </Chips>
           ) : (
-            <Note>Add a chore first, then come back to give it a button.</Note>
+            <Note>{t('Add a chore first, then come back to give it a button.')}</Note>
           )}
         </Section>
       ) : (
-        <Section title="Which appliance">
+        <Section title={t('Which appliance')}>
           <Chips>
             {TIMER_PRESETS.map((p) => (
               <Chip
                 key={p.label}
                 icon={p.icon}
-                label={p.label}
-                active={name === p.label}
+                label={t(p.label)}
+                active={name === t(p.label)}
                 onPress={() => {
-                  rename(p.label);
+                  rename(t(p.label));
                   setIcon(p.icon);
                   if (!trigger) setMinutes(String(p.minutes));
                 }}
@@ -117,37 +118,35 @@ export default function TriggerScreen() {
             ))}
           </Chips>
           <Field
-            label="Usually runs (minutes)"
+            label={t('Usually runs (minutes)')}
             value={minutes}
-            onChangeText={(t) => setMinutes(t.replace(/\D/g, ''))}
+            onChangeText={(v) => setMinutes(v.replace(/\D/g, ''))}
             keyboardType="number-pad"
           />
           <Text style={{ color: C.muted, fontSize: 13, lineHeight: 18, marginTop: 6 }}>
-            {trigger?.reportsFinish
-              ? 'Learned from real cycles. Gawain waits for "finished" before reminding you.'
-              : 'Used until the plug reports real cycles; then Gawain learns the real length.'}
+            {t(
+              trigger?.reportsFinish
+                ? 'Learned from real cycles. Gawain waits for "finished" before reminding you.'
+                : 'Used until the plug reports real cycles; then Gawain learns the real length.',
+            )}
           </Text>
         </Section>
       )}
 
-      <Field label="Name" value={name} onChangeText={rename} placeholder={kind === 'chore' ? 'e.g. Trash button' : 'e.g. Washer'} />
+      <Field label={t('Name')} value={name} onChangeText={rename} placeholder={t(kind === 'chore' ? 'e.g. Trash button' : 'e.g. Washer')} />
       <Field
-        label="Trigger name your hub sends"
+        label={t('Trigger name your hub sends')}
         value={key}
-        onChangeText={(t) => {
+        onChangeText={(v) => {
           setKeyTouched(true);
-          setKey(t.toLowerCase().replace(/[^a-z0-9_-]/g, ''));
+          setKey(v.toLowerCase().replace(/[^a-z0-9_-]/g, ''));
         }}
         autoCapitalize="none"
         autoCorrect={false}
-        placeholder="e.g. washer"
+        placeholder={t('e.g. washer')}
       />
       <Text style={{ color: taken ? C.dangerText : C.muted, fontSize: 13, marginTop: 6 }}>
-        {taken
-          ? 'Another trigger already uses this name.'
-          : trigger
-            ? 'Changing it means changing it in your hub too.'
-            : 'Lowercase letters, numbers, - and _.'}
+        {t(taken ? 'Another trigger already uses this name.' : trigger ? 'Changing it means changing it in your hub too.' : 'Lowercase letters, numbers, - and _.')}
       </Text>
 
       {trigger && (
@@ -156,9 +155,9 @@ export default function TriggerScreen() {
             <Button
               kind="danger"
               icon="trash-outline"
-              label="Delete trigger"
+              label={t('Delete trigger')}
               onPress={async () => {
-                if (!(await confirm('Delete this trigger?', `Events named "${trigger.key}" will be ignored.`, 'Delete'))) return;
+                if (!(await confirm(t('Delete this trigger?'), t('Events named "{key}" will be ignored.', { key: trigger.key }), t('Delete')))) return;
                 removeTrigger(trigger.id);
                 back();
               }}

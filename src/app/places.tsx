@@ -5,6 +5,7 @@ import { LOCATION_SUPPORTED, currentPosition, locationAccess } from '../lib/plac
 import { notificationAccess } from '../lib/push';
 import { useHome } from '../store/useHome';
 import { C, R, themed } from '../theme';
+import { t } from '../i18n';
 
 const RADII = [100, 150, 250];
 
@@ -24,27 +25,27 @@ export default function PlacesScreen() {
     try {
       const pos = await currentPosition();
       if (!pos) {
-        setError('Location permission is off. Turn it on for Gawain in your phone settings.');
+        setError(t('Location permission is off. Turn it on for Gawain in your phone settings.'));
         return;
       }
       savePlace({ ...(kind === 'home' ? { id: 'home' } : {}), kind, name, ...pos, radius: kind === 'home' ? 150 : 100 });
       if (kind === 'store') setStoreName('');
     } catch {
-      setError("Couldn't get your location. Try again outside or near a window.");
+      setError(t("Couldn't get your location. Try again outside or near a window."));
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <Screen stack title="Away from home">
-      {!LOCATION_SUPPORTED && <Note>This works in the phone app only. Browsers can't tell when you leave home.</Note>}
+    <Screen stack title={t('Away from home')}>
+      {!LOCATION_SUPPORTED && <Note>{t("This works in the phone app only. Browsers can't tell when you leave home.")}</Note>}
 
       <Section>
         <Card>
           <ToggleRow
-            label="Remind me when I'm out"
-            hint="Your grocery list and errands when you leave home, and that store's items when you arrive at one"
+            label={t("Remind me when I'm out")}
+            hint={t("Your grocery list and errands when you leave home, and that store's items when you arrive at one")}
             value={awayReminders}
             disabled={!LOCATION_SUPPORTED}
             onChange={async (v) => {
@@ -52,7 +53,7 @@ export default function PlacesScreen() {
                 await notificationAccess(true);
                 const access = await locationAccess(true);
                 if (access !== 'always') {
-                  setError('Gawain needs location set to "Always" so the phone can tell it when you leave, even when the app is closed. Change it in Settings → Gawain → Location.');
+                  setError(t('Gawain needs location set to "Always" so the phone can tell it when you leave, even when the app is closed. Change it in Settings → Gawain → Location.'));
                   return;
                 }
               }
@@ -60,35 +61,35 @@ export default function PlacesScreen() {
               setSettings({ awayReminders: v });
             }}
           />
-          <Text style={styles.help}>Your location stays on this phone. The phone itself watches for you crossing the edge of these places, so battery use is low.</Text>
+          <Text style={styles.help}>{t('Your location stays on this phone. The phone itself watches for you crossing the edge of these places, so battery use is low.')}</Text>
         </Card>
         {error && <Note icon="alert-circle-outline">{error}</Note>}
       </Section>
 
-      <Section title="Home">
+      <Section title={t('Home')}>
         {home ? (
-          <PlaceRow name="Home" meta={`${home.radius} m around the spot you saved`} radius={home.radius} onRadius={(radius) => savePlace({ ...home, radius })} onRemove={() => removePlace(home.id)} />
+          <PlaceRow name={t('Home')} meta={t('{n} m around the spot you saved', { n: home.radius })} radius={home.radius} onRadius={(radius) => savePlace({ ...home, radius })} onRemove={() => removePlace(home.id)} />
         ) : (
-          <Text style={styles.help}>Not set yet.</Text>
+          <Text style={styles.help}>{t('Not set yet.')}</Text>
         )}
         <View style={{ flexDirection: 'row', marginTop: 8 }}>
-          <Button small kind="soft" icon="home-outline" label={home ? "Update: I'm home now" : "Set: I'm home now"} disabled={!LOCATION_SUPPORTED || busy} onPress={() => saveHere('home', 'Home')} />
+          <Button small kind="soft" icon="home-outline" label={t(home ? "Update: I'm home now" : "Set: I'm home now")} disabled={!LOCATION_SUPPORTED || busy} onPress={() => saveHere('home', 'Home')} />
         </View>
       </Section>
 
-      <Section title={`Stores (${stores.length}/19)`}>
+      <Section title={t('Stores ({n}/19)', { n: stores.length })}>
         {stores.map((s) => (
           <PlaceRow key={s.id} name={s.name} meta={`${s.radius} m`} radius={s.radius} onRadius={(radius) => savePlace({ ...s, radius })} onRemove={() => removePlace(s.id)} />
         ))}
         <Card>
-          <Text style={styles.title}>At a store right now?</Text>
-          <Text style={styles.help}>Save it, and next time you walk in Gawain shows what to buy there.</Text>
-          <Field label="Store name" value={storeName} onChangeText={setStoreName} placeholder="e.g. Puregold Taft" />
+          <Text style={styles.title}>{t('At a store right now?')}</Text>
+          <Text style={styles.help}>{t('Save it, and next time you walk in Gawain shows what to buy there.')}</Text>
+          <Field label={t('Store name')} value={storeName} onChangeText={setStoreName} placeholder={t('e.g. Puregold Taft')} />
           <View style={{ flexDirection: 'row', marginTop: 12 }}>
             <Button
               small
               icon="storefront-outline"
-              label="Save this store"
+              label={t('Save this store')}
               disabled={!LOCATION_SUPPORTED || busy || !storeName.trim() || stores.length >= 19}
               onPress={() => saveHere('store', storeName.trim())}
             />
@@ -107,12 +108,12 @@ function PlaceRow({ name, meta, radius, onRadius, onRemove }: { name: string; me
           <Text style={styles.title}>{name}</Text>
           <Text style={styles.help}>{meta}</Text>
         </View>
-        <Pressable onPress={onRemove} hitSlop={10} accessibilityLabel={`Remove ${name}`}>
+        <Pressable onPress={onRemove} hitSlop={10} accessibilityLabel={t('Remove {name}', { name })}>
           <Icon name="trash-outline" size={20} color={C.muted} />
         </Pressable>
       </View>
       <View style={{ marginTop: 10 }}>
-        <Label>Size</Label>
+        <Label>{t('Size')}</Label>
         <Chips>
           {RADII.map((r) => (
             <Chip key={r} label={`${r} m`} active={radius === r} onPress={() => onRadius(r)} />

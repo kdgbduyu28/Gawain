@@ -3,6 +3,7 @@
  * Assistant can play to) through the person's own Home Assistant. The address,
  * token and speaker stay on this device; Gawain's server never sees them.
  */
+import { t } from '../i18n';
 import { Busy, Schedule } from './gaps';
 import { Planned } from './reminders';
 import { at, startOfDay } from './time';
@@ -91,13 +92,13 @@ export function speakRequest(a: Announce, message: string): { url: string; init:
 export function failure(status: number | null, isWeb: boolean): string {
   if (status === null) {
     return isWeb
-      ? "Couldn't reach Home Assistant. Check the address is https and reachable from outside your home, and that this site is allowed: Settings → System → Network → HTTP server → CORS allowed origins."
-      : "Couldn't reach Home Assistant. Check the address, and that it's reachable from where this phone is.";
+      ? t("Couldn't reach Home Assistant. Check the address is https and reachable from outside your home, and that this site is allowed: Settings → System → Network → HTTP server → CORS allowed origins.")
+      : t("Couldn't reach Home Assistant. Check the address, and that it's reachable from where this phone is.");
   }
-  if (status === 401 || status === 403) return 'Home Assistant turned the token down. Make a new long-lived access token on your profile page and paste it again.';
-  if (status === 400) return 'Home Assistant rejected the request. Check the speaker and voice are right.';
-  if (status === 404) return "That address doesn't look like Home Assistant. Use the address you open it with, without /lovelace.";
-  return `Home Assistant answered ${status}. Check that the speaker is on.`;
+  if (status === 401 || status === 403) return t('Home Assistant turned the token down. Make a new long-lived access token on your profile page and paste it again.');
+  if (status === 400) return t('Home Assistant rejected the request. Check the speaker and voice are right.');
+  if (status === 404) return t("That address doesn't look like Home Assistant. Use the address you open it with, without /lovelace.");
+  return t('Home Assistant answered {status}. Check that the speaker is on.', { status });
 }
 
 /** The Home Assistant call that switches a plug on. */

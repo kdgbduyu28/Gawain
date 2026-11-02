@@ -5,6 +5,7 @@ import { Alert, Platform, Pressable, ScrollView, StyleProp, Switch, Text, TextIn
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Clock, fmtClock, parseClock } from '../lib/time';
 import { C, MAX_WIDTH, R, themed } from '../theme';
+import { t } from '../i18n';
 
 export type IconName = keyof typeof Ionicons.glyphMap;
 
@@ -17,7 +18,7 @@ export function confirm(title: string, body: string, ok: string): Promise<boolea
   if (Platform.OS === 'web') return Promise.resolve(window.confirm(`${title}\n\n${body}`));
   return new Promise((resolve) =>
     Alert.alert(title, body, [
-      { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+      { text: t('Cancel'), style: 'cancel', onPress: () => resolve(false) },
       { text: ok, style: 'destructive', onPress: () => resolve(true) },
     ]),
   );
@@ -50,7 +51,7 @@ export function Screen({
       <View style={[styles.header, { paddingTop: insets.top + (stack ? 4 : 12) }]}>
         <View style={styles.wrapRow}>
           {stack && (
-            <Pressable onPress={back} hitSlop={10} accessibilityLabel="Back" style={{ marginRight: 8 }}>
+            <Pressable onPress={back} hitSlop={10} accessibilityLabel={t('Back')} style={{ marginRight: 8 }}>
               <Icon name="arrow-back" size={24} color={C.primaryText} />
             </Pressable>
           )}

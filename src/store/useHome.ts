@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { Lang } from '../i18n';
+import { Lang, t } from '../i18n';
 import { emit } from '../lib/events';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
@@ -162,8 +162,10 @@ export const useHome = create<State & Actions>()(
 
         welcome(choreNames, itemNames) {
           const now = Date.now();
+          // Starter names are English keys; they're saved in the language picked.
           const chores: Chore[] = STARTER_CHORES.filter((c) => choreNames.includes(c.name)).map((c) => ({
             ...c,
+            name: t(c.name),
             id: uid(),
             createdAt: now,
             lastDone: null,
@@ -171,6 +173,7 @@ export const useHome = create<State & Actions>()(
           }));
           const items: Item[] = STARTER_ITEMS.filter((i) => itemNames.includes(i.name)).map((i) => ({
             ...i,
+            name: t(i.name),
             id: uid(),
             store: null,
             note: '',
@@ -203,14 +206,14 @@ export const useHome = create<State & Actions>()(
 
         removeChore(id) {
           const c = get().chores.find((x) => x.id === id);
-          remember(`Deleted ${c?.name ?? 'chore'}`);
+          remember(t('Deleted {name}', { name: c?.name ?? t('chore') }));
           set((s) => ({ chores: s.chores.filter((x) => x.id !== id) }));
         },
 
         markDone(id, at = Date.now()) {
           const c = get().chores.find((x) => x.id === id);
           if (!c) return;
-          remember(`${c.name} done`);
+          remember(t('{name} done', { name: c.name }));
           set((s) => withDone(s.chores, s.history, id, at, MAX_HISTORY) ?? {});
           emit({ type: 'done', choreId: id, at });
         },
@@ -233,7 +236,7 @@ export const useHome = create<State & Actions>()(
 
         removeItem(id) {
           const i = get().items.find((x) => x.id === id);
-          remember(`Removed ${i?.name ?? 'item'}`);
+          remember(t('Removed {name}', { name: i?.name ?? t('item') }));
           set((s) => ({ items: s.items.filter((x) => x.id !== id) }));
         },
 
@@ -259,7 +262,7 @@ export const useHome = create<State & Actions>()(
         buy(id) {
           const i = get().items.find((x) => x.id === id);
           if (!i) return;
-          remember(`Bought ${i.name}`);
+          remember(t('Bought {name}', { name: i.name }));
           const now = Date.now();
           emit({ type: 'bought', name: i.name, note: i.note, at: now });
           set((s) => ({
@@ -358,7 +361,7 @@ export const useHome = create<State & Actions>()(
         restore(data) {
           const d = data as Partial<Backup> | null;
           if (!d || d.app !== 'gawain' || !Array.isArray(d.chores) || !Array.isArray(d.items)) {
-            throw new Error("That file isn't a Gawain backup.");
+            throw new Error(t("That file isn't a Gawain backup."));
           }
           set({
             chores: d.chores,

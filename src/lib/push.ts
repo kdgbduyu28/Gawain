@@ -1,6 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { allBusy, useHome } from '../store/useHome';
+import { useMeals } from '../store/useMeals';
 import { Planned, plan } from './reminders';
 
 /** Local notifications only exist on phones; the web build skips all of this. */
@@ -41,6 +42,8 @@ export function planFor(s: State, now = Date.now()): Planned[] {
       schedule: s.settings.schedule,
       digest: s.settings.digest,
       gapNudges: s.settings.gapNudges,
+      weather: useMeals.getState().weather,
+      rain: useMeals.getState().rain,
     },
     now,
   );

@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import { Button, Card, Chip, Chips, DayPicker, Field, Screen, Section, back } from '../components/bits';
+import { Button, Card, Chip, Chips, DayPicker, Field, Screen, Section, ToggleRow, back } from '../components/bits';
 import { dueLabel } from '../components/ChoreRow';
 import { ROOMS } from '../data/starters';
 import { FixedDays, fmtRepeat, onTimeRate, spacing, streak } from '../lib/chores';
@@ -41,6 +41,8 @@ export default function ChoreScreen() {
   const [everyDays, setEveryDays] = useState<number | null>(chore ? chore.everyDays : 7);
   const [minutes, setMinutes] = useState(chore?.minutes ?? 15);
   const [where, setWhere] = useState<'home' | 'out'>(chore?.where ?? 'home');
+  const [dry, setDry] = useState(chore?.dry ?? false);
+  const [dryTouched, setDryTouched] = useState(!!chore);
   const [lastDoneAgo, setLastDoneAgo] = useState<number | null>(null);
   // Counting from the last time, or on set days of the week or month.
   const [mode, setMode] = useState<'after' | 'weekdays' | 'monthDay'>(chore?.on ? ('weekdays' in chore.on ? 'weekdays' : 'monthDay') : 'after');
@@ -62,6 +64,7 @@ export default function ChoreScreen() {
       on,
       minutes,
       where,
+      dry: where === 'home' && dry,
       ...(!chore && !on && lastDoneAgo !== null && everyDays !== null ? { lastDone: addDays(now, -lastDoneAgo) } : {}),
     });
     back();
@@ -83,6 +86,8 @@ export default function ChoreScreen() {
               active={room === r}
               onPress={() => {
                 setRoom(r);
+                // Laundry usually means hanging it out to dry.
+                if (!dryTouched) setDry(r === 'Laundry');
                 if (r === 'Errands') setWhere('out');
                 else if (room === 'Errands') setWhere('home');
               }}
@@ -155,6 +160,17 @@ export default function ChoreScreen() {
           <Chip label={t('Errand (outside)')} icon="car-outline" active={where === 'out'} onPress={() => setWhere('out')} />
         </Chips>
         <Text style={styles.help}>{t(where === 'out' ? 'Errands come up when you leave home, never in work breaks.' : 'Suggested in your free time at home.')}</Text>
+        {where === 'home' && (
+          <ToggleRow
+            label={t('Needs a dry day')}
+            hint={t("For laundry you hang out to dry. Waits out rainy days, comes early before rain, and warns you to bring it in when rain is on the way. Uses Open-Meteo's forecast for your home or region.")}
+            value={dry}
+            onChange={(v) => {
+              setDry(v);
+              setDryTouched(true);
+            }}
+          />
+        )}
       </Section>
 
       {!chore && mode === 'after' && everyDays !== null && (

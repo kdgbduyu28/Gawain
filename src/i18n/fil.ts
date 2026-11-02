@@ -1009,4 +1009,15 @@ export const fil: Record<string, string> = {
     'Gagawin {every}, kahit kailan mo huling ginawa: araw ng hakot ng basura, araw ng palengke. Bilang na kung ginawa noong araw bago.',
   'Due {every}: rent, bills, dues. Paid up to a week early counts; past the end of a short month it falls on the last day.':
     'Gagawin {every}: upa, bills, dues. Bilang na kung nabayaran hanggang isang linggo nang maaga; kapag lampas sa dulo ng maikling buwan, sa huling araw ito.',
+
+  // Laundry weather (2026-11-02)
+  'Rain around {time}': 'Uulan bandang {time}',
+  'Bring in what you hung out ({name}).': 'Iligpit ang sinampay ({name}).',
+  'Needs a dry day': 'Kailangan ng araw na walang ulan',
+  "For laundry you hang out to dry. Waits out rainy days, comes early before rain, and warns you to bring it in when rain is on the way. Uses Open-Meteo's forecast for your home or region.":
+    'Para sa labadang isinasampay. Hinihintay matapos ang maulang araw, pinapaaga bago umulan, at pinapaalalahanan kang iligpit ang sinampay kapag may paparating na ulan. Gamit ang forecast ng Open-Meteo para sa bahay o rehiyon mo.',
+  'Laundry weather': 'Panahon para sa labada',
+  'Dry today, rain from {day}: a good day for {name}.': 'Walang ulan ngayon, uulan simula {day}: magandang araw para sa {name}.',
+  'Rain today. {name} can wait for {day}, the next dry day.': 'Maulan ngayon. Puwedeng hintayin ng {name} ang {day}, ang susunod na araw na walang ulan.',
+  'Rain all week in the forecast. {name}: use the dryer or hang it indoors.': 'Maulan buong linggo sa forecast. {name}: gamitin ang dryer o isampay sa loob ng bahay.',
 };

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useHome } from '../store/useHome';
+import { useMeals } from '../store/useMeals';
 import { planFor } from './push';
 import { Planned } from './reminders';
 import { HOUR } from './time';
@@ -40,11 +41,15 @@ export function usePlanTimers(onFire: (p: Planned) => void, enabled = true) {
       clearTimeout(debounce);
       debounce = setTimeout(schedule, 500);
     });
+    const weather = useMeals.subscribe((s, prev) => {
+      if (s.weather !== prev.weather || s.rain !== prev.rain) schedule();
+    });
     schedule();
     // Re-plan hourly so the 24-hour window keeps moving.
     const hourly = setInterval(schedule, HOUR);
     return () => {
       unsubscribe();
+      weather();
       clearTimeout(debounce);
       clearInterval(hourly);
       timers.forEach(clearTimeout);

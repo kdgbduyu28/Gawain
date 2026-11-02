@@ -9,6 +9,7 @@ import { syncGeofences } from '../lib/places';
 import { NOTIFICATIONS_SUPPORTED, sync } from '../lib/push';
 import { startOfDay } from '../lib/time';
 import { useHome } from '../store/useHome';
+import { useMeals } from '../store/useMeals';
 
 const REFRESH_MS = 15 * 60_000;
 
@@ -30,6 +31,8 @@ export async function refreshCalendar() {
     else errors.push(r.reason instanceof Error ? r.reason.message : String(r.reason));
   }
   useHome.getState().setCalendarBusy(busy, errors[0] ?? null);
+  // Dry-day chores (laundry) need the forecast even without a meal plan.
+  if (useHome.getState().chores.some((c) => c.dry)) await useMeals.getState().loadWeather().catch(() => {});
 }
 
 /**
@@ -57,6 +60,9 @@ export function Background() {
       }
       run();
     });
+    const weather = useMeals.subscribe((s, prev) => {
+      if (s.weather !== prev.weather || s.rain !== prev.rain) run();
+    });
     const appState = AppState.addEventListener('change', (st) => {
       if (st === 'active') refreshCalendar().catch(() => {}).finally(run);
     });
@@ -64,6 +70,7 @@ export function Background() {
     const poll = setInterval(() => refreshCalendar().catch(() => {}), REFRESH_MS);
     return () => {
       unsubscribe();
+      weather();
       appState.remove();
       clearTimeout(timer);
       clearInterval(poll);

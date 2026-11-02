@@ -9,7 +9,7 @@ import { Stock, addStock, consume, inKitchen, parseBuy, prune, goingOff } from '
 import { Plan, Profile, makePlan, replan, slotLines, swapSlot } from '../lib/meals/planner';
 import { Market, NCR, PriceBook, REGIONS, Shop, coverage, loadPresyo, priceBook } from '../lib/meals/prices';
 import { Trip } from '../lib/meals/trip';
-import { DayWeather, byWeekday, loadWeather } from '../lib/meals/weather';
+import { DayWeather, RainHour, byWeekday, loadForecast } from '../lib/meals/weather';
 import { HOUR } from '../lib/time';
 import { allBusy, useHome } from './useHome';
 
@@ -69,6 +69,8 @@ type State = {
   bagyoUntil: number | null;
   /** The week's forecast, and when it was read. */
   weather: DayWeather[];
+  /** Today and tomorrow by the hour, for laundry. */
+  rain: RainHour[];
   weatherAt: number;
   loading: boolean;
   priceError: string | null;
@@ -119,6 +121,7 @@ export const useMeals = create<State & Actions>()(
       trips: [],
       bagyoUntil: null,
       weather: [],
+      rain: [],
       weatherAt: 0,
       loading: false,
       priceError: null,
@@ -241,9 +244,9 @@ export const useMeals = create<State & Actions>()(
         if (!force && weather.length && Date.now() - weatherAt < WEATHER_FOR) return weather;
         const home = useHome.getState().places.find((x) => x.kind === 'home');
         const region = REGIONS.find((r) => r.code === (profile?.area ?? NCR)) ?? REGIONS[0];
-        const next = await loadWeather(home?.lat ?? region.lat, home?.lng ?? region.lng);
-        if (next.length) set({ weather: next, weatherAt: Date.now() });
-        return next.length ? next : weather;
+        const next = await loadForecast(home?.lat ?? region.lat, home?.lng ?? region.lng);
+        if (next.days.length) set({ weather: next.days, rain: next.rain, weatherAt: Date.now() });
+        return next.days.length ? next.days : weather;
       },
 
       setBagyo(on) {

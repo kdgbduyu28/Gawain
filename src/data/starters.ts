@@ -13,7 +13,7 @@ export const ROOM_ICONS: Record<string, string> = {
   Errands: 'car-outline',
 };
 
-export type StarterChore = { name: string; room: string; everyDays: number | null; minutes: number; where: 'home' | 'out' };
+export type StarterChore = { name: string; room: string; everyDays: number | null; minutes: number; where: 'home' | 'out'; dry?: boolean };
 
 export const STARTER_CHORES: StarterChore[] = [
   { name: 'Wash the dishes', room: 'Kitchen', everyDays: 1, minutes: 15, where: 'home' },
@@ -21,7 +21,7 @@ export const STARTER_CHORES: StarterChore[] = [
   { name: 'Take out the trash', room: 'Kitchen', everyDays: 2, minutes: 5, where: 'home' },
   { name: 'Clean the stove', room: 'Kitchen', everyDays: 7, minutes: 15, where: 'home' },
   { name: 'Clean the fridge', room: 'Kitchen', everyDays: 14, minutes: 20, where: 'home' },
-  { name: 'Do the laundry', room: 'Laundry', everyDays: 4, minutes: 20, where: 'home' },
+  { name: 'Do the laundry', room: 'Laundry', everyDays: 4, minutes: 20, where: 'home', dry: true },
   { name: 'Fold and put away clothes', room: 'Bedroom', everyDays: 4, minutes: 15, where: 'home' },
   { name: 'Change bedsheets', room: 'Bedroom', everyDays: 14, minutes: 15, where: 'home' },
   { name: 'Clean the aircon filter', room: 'Bedroom', everyDays: 30, minutes: 20, where: 'home' },

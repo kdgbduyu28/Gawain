@@ -1,6 +1,8 @@
 import { t } from '../i18n';
 import { Chore, status } from './chores';
 import { Busy, Gap, Schedule, Suggestion, gapsOn, remindAt, suggest } from './gaps';
+import { rainAlerts, weatherPicks } from './laundry';
+import type { DayWeather, RainHour } from './meals/weather';
 import { Item, runningOutSoon } from './pantry';
 import { Clock, MIN, addDays, at, fmtMinutes, fmtTime, startOfDay } from './time';
 
@@ -31,6 +33,9 @@ export type PlanInput = {
   schedule: Schedule;
   digest: Clock | null;
   gapNudges: boolean;
+  /** The forecast, when there is one: dry-day chores wait out rain, and the laundry gets a rain warning. */
+  weather?: DayWeather[];
+  rain?: RainHour[];
 };
 
 const DIGEST_DAYS = 3;
@@ -91,7 +96,7 @@ export function plan(s: PlanInput, now: number): Planned[] {
       const day = startOfDay(addDays(now, d));
       // Plan later days as if today's suggestions get done, so tomorrow suggests something else.
       const gaps: Gap[] = gapsOn(day, s.busy, s.schedule, now, 10).filter((g) => g.start > now + MIN);
-      const sugg = suggest(gaps, pending, s.schedule, Math.max(now, day));
+      const sugg = suggest(gaps, pending, s.schedule, Math.max(now, day), weatherPicks(pending, s.weather ?? [], Math.max(now, day)));
       for (const sg of sugg.slice(0, MAX_NUDGES - n)) {
         const txt = nudgeText(sg);
         out.push({ id: `gap:${sg.gap.start}:${sg.chores.map((c) => c.id).join('+')}`, ...txt, href: '/', at: sg.gap.start });
@@ -101,6 +106,8 @@ export function plan(s: PlanInput, now: number): Planned[] {
       pending = pending.filter((c) => !done.has(c.id));
     }
   }
+
+  for (const r of rainAlerts(s.chores, s.rain ?? [], now)) out.push({ id: r.id, title: r.title, body: r.body, href: '/', at: r.at });
 
   if (s.digest) {
     for (let d = 0; d < DIGEST_DAYS; d++) {

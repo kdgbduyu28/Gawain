@@ -20,6 +20,8 @@ export type Chore = {
    * often that is, so older versions of the app still see a repeating chore.
    */
   on?: FixedDays | null;
+  /** Needs a dry day (laundry hung out to dry): waits out rain, and warns before it comes. */
+  dry?: boolean;
 };
 
 export type FixedDays = { weekdays: number[] } | { monthDay: number };

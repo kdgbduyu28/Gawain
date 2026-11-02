@@ -1,5 +1,5 @@
 import { Redirect, router } from 'expo-router';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Button, Card, Check, Chip, Chips, Icon, Note, Screen, Section } from '../../components/bits';
 import { ChoreRow } from '../../components/ChoreRow';
@@ -7,11 +7,13 @@ import { TIMER_PRESETS } from '../../data/starters';
 import { dueNow } from '../../lib/chores';
 import { Gap, Suggestion, gapsOn, merge, remindAt, suggest } from '../../lib/gaps';
 import { haptic } from '../../lib/haptics';
+import { advice, rainAlerts, weatherPicks } from '../../lib/laundry';
 import { useHydrated, useNow } from '../../lib/hooks';
 import { runningOutSoon } from '../../lib/pantry';
 import { list } from '../../lib/reminders';
 import { MIN, fmtMinutes, fmtTime } from '../../lib/time';
 import { allBusy, useHome } from '../../store/useHome';
+import { useMeals } from '../../store/useMeals';
 import { C, R, themed } from '../../theme';
 import { locale, t } from '../../i18n';
 
@@ -37,14 +39,19 @@ export default function Today() {
   const blocks = useHome((s) => s.blocks);
   const calendarBusy = useHome((s) => s.calendarBusy);
   const settings = useHome((s) => s.settings);
+  const weather = useMeals((s) => s.weather);
   const { markDone, startTimer, stopTimer, toggleList } = useHome.getState();
+  const hasDry = chores.some((c) => c.dry);
+  useEffect(() => {
+    if (hasDry) useMeals.getState().loadWeather().catch(() => {});
+  }, [hasDry]);
 
   const busy = useMemo(() => allBusy({ calendarBusy, blocks }, now), [calendarBusy, blocks, now]);
   const meeting = merge(busy).find((b) => b.start <= now && now < b.end) ?? null;
   const suggestions: Suggestion[] = useMemo(() => {
     const gaps = gapsOn(now, busy, settings.schedule, now, 5);
-    return suggest(gaps, chores, settings.schedule, now);
-  }, [busy, chores, settings.schedule, now]);
+    return suggest(gaps, chores, settings.schedule, now, weatherPicks(chores, weather, now));
+  }, [busy, chores, settings.schedule, now, weather]);
   const current = suggestions[0] && suggestions[0].gap.start <= now + MIN ? suggestions[0] : null;
   const later = suggestions.filter((s) => s !== current).slice(0, 4);
   const suggested = new Set(suggestions.flatMap((s) => s.chores.map((c) => c.id)));
@@ -113,6 +120,8 @@ export default function Today() {
           {t('Gawain fits chores around your meetings. In Settings, connect your calendar (or paste its iCal link), or add your regular meetings.')}
         </Note>
       )}
+
+      <LaundryWeather now={now} />
 
       <Section title={t('Appliance timers')}>
         {timers.map((tm) => {
@@ -193,6 +202,52 @@ export default function Today() {
   );
 }
 
+/** Dry-day chores and the forecast: wait out the rain, beat it, or bring the laundry in. */
+function LaundryWeather({ now }: { now: number }) {
+  const chores = useHome((s) => s.chores);
+  const weather = useMeals((s) => s.weather);
+  const rain = useMeals((s) => s.rain);
+  const alerts = rainAlerts(chores, rain, now);
+  const lines = chores.flatMap((c) => {
+    const a = advice(c, weather, now);
+    if (!a) return [];
+    const day = (d: number) => new Date(d).toLocaleDateString(locale(), { weekday: 'long' });
+    return [
+      {
+        id: c.id,
+        icon: a.kind === 'now' ? 'sunny-outline' : 'rainy-outline',
+        text:
+          a.kind === 'now'
+            ? t('Dry today, rain from {day}: a good day for {name}.', { day: day(a.rainFrom), name: c.name })
+            : a.until
+              ? t('Rain today. {name} can wait for {day}, the next dry day.', { name: c.name, day: day(a.until) })
+              : t('Rain all week in the forecast. {name}: use the dryer or hang it indoors.', { name: c.name }),
+      },
+    ];
+  });
+  if (!alerts.length && !lines.length) return null;
+  return (
+    <Section title={t('Laundry weather')}>
+      <Card>
+        {alerts.map((r) => (
+          <View key={r.id} style={styles.weatherRow}>
+            <Icon name="umbrella-outline" size={20} color={C.warnText} />
+            <Text style={[styles.pickName, { flex: 1, fontSize: 15 }]}>
+              {r.title}. <Text style={styles.pickMeta}>{r.body}</Text>
+            </Text>
+          </View>
+        ))}
+        {lines.map((l) => (
+          <View key={l.id} style={styles.weatherRow}>
+            <Icon name={l.icon} size={20} color={C.primaryText} />
+            <Text style={[styles.pickMeta, { flex: 1, fontSize: 14, color: C.text }]}>{l.text}</Text>
+          </View>
+        ))}
+      </Card>
+    </Section>
+  );
+}
+
 const styles = themed(() => ({
   hero: { marginTop: 12, backgroundColor: C.primarySoft, borderColor: 'transparent', borderRadius: R.lg + 4, padding: 18 },
   heroKicker: { fontSize: 12, fontWeight: '800', letterSpacing: 1, color: C.muted },
@@ -205,4 +260,5 @@ const styles = themed(() => ({
   laterTitle: { fontSize: 15, fontWeight: '700', color: C.text },
   soon: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
   link: { color: C.primaryText, fontWeight: '700', fontSize: 14 },
+  weatherRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 4 },
 }));

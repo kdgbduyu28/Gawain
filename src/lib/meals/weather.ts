@@ -48,20 +48,45 @@ export function parseForecast(json: { daily?: Daily } | null): DayWeather[] {
   });
 }
 
-export async function loadWeather(lat: number, lng: number, get: typeof fetch = fetch): Promise<DayWeather[]> {
+/** One hour of the forecast, for "rain around 3 PM, bring the laundry in". */
+export type RainHour = { at: number; prob: number; mm: number };
+
+type Hourly = { time: string[]; precipitation_probability: (number | null)[]; precipitation: (number | null)[] };
+
+export function parseRainHours(json: { hourly?: Hourly } | null): RainHour[] {
+  const h = json?.hourly;
+  if (!h?.time) return [];
+  return h.time.map((t, i) => {
+    // "2026-11-02T15:00" in Manila time, which is the phone's time for Gawain's people.
+    const [date, clock] = t.split('T');
+    const [y, m, d] = date.split('-').map(Number);
+    const [hh, mm] = (clock ?? '0:0').split(':').map(Number);
+    return { at: new Date(y, m - 1, d, hh, mm).getTime(), prob: h.precipitation_probability[i] ?? 0, mm: h.precipitation[i] ?? 0 };
+  });
+}
+
+export async function loadForecast(lat: number, lng: number, get: typeof fetch = fetch): Promise<{ days: DayWeather[]; rain: RainHour[] }> {
   const q = new URLSearchParams({
     latitude: lat.toFixed(3),
     longitude: lng.toFixed(3),
     daily: 'weather_code,temperature_2m_max,precipitation_sum,wind_gusts_10m_max',
+    hourly: 'precipitation_probability,precipitation',
     timezone: 'Asia/Manila',
     forecast_days: '8',
   });
   try {
     const r = await get(`${API}?${q}`);
-    return r.ok ? parseForecast(await r.json()) : [];
+    if (!r.ok) return { days: [], rain: [] };
+    const json = await r.json();
+    // Only today and tomorrow's hours matter.
+    return { days: parseForecast(json), rain: parseRainHours(json).slice(0, 48) };
   } catch {
-    return [];
+    return { days: [], rain: [] };
   }
+}
+
+export async function loadWeather(lat: number, lng: number, get: typeof fetch = fetch): Promise<DayWeather[]> {
+  return (await loadForecast(lat, lng, get)).days;
 }
 
 /** Weekday → that day's weather, for the planner. */

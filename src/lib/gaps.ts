@@ -99,17 +99,28 @@ const MAX_PICKS = 3;
  * Fill each gap with home chores that fit, most pressing first. A chore is only
  * suggested once, in the earliest gap it fits. Work-hour gaps only get short chores.
  */
-export function suggest(gaps: Gap[], chores: Chore[], s: Schedule, now: number): Suggestion[] {
+export function suggest(
+  gaps: Gap[],
+  chores: Chore[],
+  s: Schedule,
+  now: number,
+  /** From the weather: chores to keep out today, and ones to bring forward (laundry before the rain). */
+  picks: { hold?: Set<string>; early?: Set<string> } = {},
+): Suggestion[] {
   // Chores due tomorrow can fill a gap early; nothing done today comes back the same day.
+  const early = (c: Chore) => !!picks.early?.has(c.id);
+  // Brought forward by the weather counts as due today.
+  const rank = (c: Chore) => (early(c) ? 0 : RANK[status(c, now)]);
   const fits = (c: Chore) =>
     c.where === 'home' &&
-    status(c, now) in RANK &&
+    !picks.hold?.has(c.id) &&
+    (status(c, now) in RANK || early(c)) &&
     // ...except set-days chores (the bins go out on collection day, not the day before).
-    (status(c, now) !== 'soon' || (!isFixed(c) && daysBetween(now, dueAt(c, now)) <= 1)) &&
+    (status(c, now) !== 'soon' || early(c) || (!isFixed(c) && daysBetween(now, dueAt(c, now)) <= 1)) &&
     (c.lastDone === null || daysBetween(c.lastDone, now) > 0);
   const pool = chores
     .filter(fits)
-    .sort((a, b) => RANK[status(a, now)] - RANK[status(b, now)] || urgency(b, now) - urgency(a, now) || a.minutes - b.minutes);
+    .sort((a, b) => rank(a) - rank(b) || urgency(b, now) - urgency(a, now) || a.minutes - b.minutes);
   const used = new Set<string>();
   const out: Suggestion[] = [];
   for (const gap of gaps) {

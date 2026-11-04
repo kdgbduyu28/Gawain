@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 import { ROOM_ICONS } from '../data/starters';
-import { Chore, daysLate, dueAt, fmtRepeat, status } from '../lib/chores';
+import { Chore, daysLate, dueAt, fmtRepeat, status, whoseTurn } from '../lib/chores';
 import { haptic } from '../lib/haptics';
 import { fmtDay, fmtMinutes } from '../lib/time';
 import { useHome } from '../store/useHome';
@@ -26,6 +26,8 @@ export function ChoreRow({ chore, now, hideRoom }: { chore: Chore; now: number; 
   const toneColor = { danger: C.dangerText, warn: C.warnText, muted: C.muted, ok: C.primaryText }[due.tone];
   const meta = [fmtRepeat(chore), fmtMinutes(chore.minutes)];
   if (!hideRoom && chore.where === 'out') meta.unshift(t('Errand'));
+  const who = whoseTurn(chore);
+  if (who) meta.unshift(t("{name}'s turn", { name: who }));
   return (
     <Pressable
       onPress={() => router.push({ pathname: '/chore', params: { id: chore.id } })}

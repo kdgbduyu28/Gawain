@@ -4,7 +4,7 @@ import { emit } from '../lib/events';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { STARTER_CHORES, STARTER_ITEMS } from '../data/starters';
-import { Chore, Done, withDone } from '../lib/chores';
+import { Chore, Done, nextTurn, withDone } from '../lib/chores';
 import { Announce, DEFAULT_ANNOUNCE } from '../lib/announce';
 import { Block, Busy, Schedule, blocksOn } from '../lib/gaps';
 import { Item, Level, withBought, withLevel } from '../lib/pantry';
@@ -91,6 +91,8 @@ type Actions = {
   removeChore(id: string): void;
   markDone(id: string, at?: number): void;
   snooze(id: string, days: number): void;
+  /** Pass a taken-in-turns chore to the next person without marking it done. */
+  passTurn(id: string): void;
 
   saveItem(i: Omit<Item, 'id' | 'addedAt' | 'bought' | 'level' | 'onList'> & Partial<Item>): string;
   removeItem(id: string): void;
@@ -222,6 +224,10 @@ export const useHome = create<State & Actions>()(
           set((s) => ({
             chores: s.chores.map((x) => (x.id === id ? { ...x, snoozedUntil: startOfDay(addDays(Date.now(), days)) } : x)),
           }));
+        },
+
+        passTurn(id) {
+          set((s) => ({ chores: s.chores.map((x) => (x.id === id ? nextTurn(x) : x)) }));
         },
 
         saveItem(i) {

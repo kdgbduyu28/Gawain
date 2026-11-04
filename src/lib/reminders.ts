@@ -1,5 +1,5 @@
 import { t } from '../i18n';
-import { Chore, status } from './chores';
+import { Chore, status, whoseTurn } from './chores';
 import { Busy, Gap, Schedule, Suggestion, gapsOn, remindAt, suggest } from './gaps';
 import { rainAlerts, weatherPicks } from './laundry';
 import type { DayWeather, RainHour } from './meals/weather';
@@ -52,7 +52,10 @@ export function list(names: string[], max = 3): string {
 /** Notification text for one suggestion, e.g. "20 free minutes before Standup". */
 export function nudgeText(s: Suggestion): { title: string; body: string } {
   const { gap } = s;
-  const names = s.chores.map((c) => `${c.name} (${fmtMinutes(c.minutes)})`);
+  const names = s.chores.map((c) => {
+    const who = whoseTurn(c);
+    return `${c.name} (${who ? `${who}, ` : ''}${fmtMinutes(c.minutes)})`;
+  });
   const what = s.chores.length === 1 ? `${names[0]}?` : `${list(names)}?`;
   if (gap.next) {
     return {
@@ -123,7 +126,7 @@ export function plan(s: PlanInput, now: number): Planned[] {
       if (soon) parts.push(t('{n} running low soon', { n: soon }));
       out.push({
         id: `digest:${startOfDay(when)}`,
-        title: due.length ? t('Today: {names}', { names: list(due.map((c) => c.name)) }) : t('Groceries'),
+        title: due.length ? t('Today: {names}', { names: list(due.map((c) => (whoseTurn(c) ? `${c.name} (${whoseTurn(c)})` : c.name))) }) : t('Groceries'),
         body: parts.join(' · '),
         href: '/',
         at: when,

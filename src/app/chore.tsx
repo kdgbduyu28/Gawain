@@ -4,10 +4,11 @@ import { Text, View } from 'react-native';
 import { Button, Card, Chip, Chips, DayPicker, Field, Screen, Section, ToggleRow, back } from '../components/bits';
 import { dueLabel } from '../components/ChoreRow';
 import { ROOMS } from '../data/starters';
-import { FixedDays, fmtRepeat, onTimeRate, spacing, streak } from '../lib/chores';
+import { FixedDays, fmtRepeat, nextTurn, onTimeRate, spacing, streak, whoseTurn } from '../lib/chores';
 import { useNow } from '../lib/hooks';
 import { DAY, addDays, fmtDay, fmtEvery } from '../lib/time';
 import { useHome } from '../store/useHome';
+import { useMeals } from '../store/useMeals';
 import { C, themed } from '../theme';
 import { locale, t } from '../i18n';
 
@@ -34,7 +35,10 @@ export default function ChoreScreen() {
   const now = useNow();
   const chore = useHome((s) => s.chores.find((c) => c.id === id));
   const history = useHome((s) => s.history);
-  const { saveChore, removeChore, markDone, snooze } = useHome.getState();
+  const { saveChore, removeChore, markDone, snooze, passTurn } = useHome.getState();
+  // Names already known from the cooking rotation, for one-tap adding.
+  const profile = useMeals((s) => s.profile);
+  const cooks = profile?.cooks ?? [];
 
   const [name, setName] = useState(chore?.name ?? '');
   const [room, setRoom] = useState(chore?.room ?? 'Kitchen');
@@ -43,6 +47,13 @@ export default function ChoreScreen() {
   const [where, setWhere] = useState<'home' | 'out'>(chore?.where ?? 'home');
   const [dry, setDry] = useState(chore?.dry ?? false);
   const [dryTouched, setDryTouched] = useState(!!chore);
+  const [turnsText, setTurnsText] = useState((chore?.turns ?? []).join(', '));
+  const turns = turnsText
+    .split(',')
+    .map((x) => x.trim())
+    .filter(Boolean);
+  // A new line-up starts from its first name; the same one keeps whose turn it is.
+  const sameTurns = !!chore?.turns && chore.turns.join('\n') === turns.join('\n');
   const [lastDoneAgo, setLastDoneAgo] = useState<number | null>(null);
   // Counting from the last time, or on set days of the week or month.
   const [mode, setMode] = useState<'after' | 'weekdays' | 'monthDay'>(chore?.on ? ('weekdays' in chore.on ? 'weekdays' : 'monthDay') : 'after');
@@ -65,6 +76,8 @@ export default function ChoreScreen() {
       minutes,
       where,
       dry: where === 'home' && dry,
+      turns,
+      turn: sameTurns ? (chore?.turn ?? 0) : 0,
       ...(!chore && !on && lastDoneAgo !== null && everyDays !== null ? { lastDone: addDays(now, -lastDoneAgo) } : {}),
     });
     back();
@@ -173,6 +186,33 @@ export default function ChoreScreen() {
         )}
       </Section>
 
+      <Section title={t('Takes turns')}>
+        <Field
+          label={t('Names, in order')}
+          value={turnsText}
+          onChangeText={setTurnsText}
+          placeholder={t('e.g. Ana, Ben, Carlo')}
+          autoCapitalize="words"
+        />
+        {cooks.filter((c) => c.trim() && !turns.includes(c.trim())).length > 0 && (
+          <View style={{ marginTop: 10 }}>
+            <Chips>
+              {cooks
+                .map((c) => c.trim())
+                .filter((c) => c && !turns.includes(c))
+                .map((c) => (
+                  <Chip key={c} icon="add" label={c} onPress={() => setTurnsText([...turns, c].join(', '))} />
+                ))}
+            </Chips>
+          </View>
+        )}
+        <Text style={styles.help}>
+          {turns.length > 1
+            ? t("Each time it's done, it's the next person's turn. Their name shows on the chore and in reminders.")
+            : t('Leave empty if anyone can do it.')}
+        </Text>
+      </Section>
+
       {!chore && mode === 'after' && everyDays !== null && (
         <Section title={t('Last done')}>
           <Chips>
@@ -217,6 +257,15 @@ export default function ChoreScreen() {
                   markDone(chore.id, now - DAY);
                   back();
                 }}
+              />
+            )}
+            {(chore.turns?.length ?? 0) > 1 && (
+              <Button
+                small
+                kind="soft"
+                icon="swap-horizontal-outline"
+                label={t('Pass to {name}', { name: whoseTurn(nextTurn(chore)) ?? '' })}
+                onPress={() => passTurn(chore.id)}
               />
             )}
             <Button

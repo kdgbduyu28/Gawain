@@ -4,7 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 import { Button, Card, Check, Chip, Chips, Icon, Note, Screen, Section } from '../../components/bits';
 import { ChoreRow } from '../../components/ChoreRow';
 import { TIMER_PRESETS } from '../../data/starters';
-import { dueNow } from '../../lib/chores';
+import { dueNow, whoseTurn } from '../../lib/chores';
 import { Gap, Suggestion, gapsOn, merge, remindAt, suggest } from '../../lib/gaps';
 import { haptic } from '../../lib/haptics';
 import { advice, rainAlerts, weatherPicks } from '../../lib/laundry';
@@ -92,7 +92,7 @@ export default function Today() {
               <View style={{ flex: 1 }}>
                 <Text style={styles.pickName}>{c.name}</Text>
                 <Text style={styles.pickMeta}>
-                  {t(c.room)} · {fmtMinutes(c.minutes)}
+                  {[whoseTurn(c) ? t("{name}'s turn", { name: whoseTurn(c)! }) : null, t(c.room), fmtMinutes(c.minutes)].filter(Boolean).join(' · ')}
                 </Text>
               </View>
               <Check

@@ -1020,4 +1020,15 @@ export const fil: Record<string, string> = {
   'Dry today, rain from {day}: a good day for {name}.': 'Walang ulan ngayon, uulan simula {day}: magandang araw para sa {name}.',
   'Rain today. {name} can wait for {day}, the next dry day.': 'Maulan ngayon. Puwedeng hintayin ng {name} ang {day}, ang susunod na araw na walang ulan.',
   'Rain all week in the forecast. {name}: use the dryer or hang it indoors.': 'Maulan buong linggo sa forecast. {name}: gamitin ang dryer o isampay sa loob ng bahay.',
+
+  // Chores taken in turns (2026-11-05)
+  "{name}'s turn": 'Turno ni {name}',
+  'Takes turns': 'Salitan',
+  'Names, in order': 'Mga pangalan, ayon sa pagkakasunod',
+  'e.g. Ana, Ben, Carlo': 'hal. Ana, Ben, Carlo',
+  "Each time it's done, it's the next person's turn. Their name shows on the chore and in reminders.":
+    'Tuwing matatapos, turno na ng susunod. Lalabas ang pangalan niya sa gawain at sa mga paalala.',
+  'Leave empty if anyone can do it.': 'Iwanang blangko kung kahit sino ay puwedeng gumawa.',
+  'Pass to {name}': 'Ipasa kay {name}',
 };
+

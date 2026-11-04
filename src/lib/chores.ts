@@ -22,7 +22,21 @@ export type Chore = {
   on?: FixedDays | null;
   /** Needs a dry day (laundry hung out to dry): waits out rain, and warns before it comes. */
   dry?: boolean;
+  /** People who take turns doing it, in order; `turn` is whose turn it is (an index into it). */
+  turns?: string[];
+  turn?: number;
 };
+
+/** Whose turn it is, or null when nobody takes turns. */
+export function whoseTurn(c: Pick<Chore, 'turns' | 'turn'>): string | null {
+  const n = c.turns?.length ?? 0;
+  return n ? c.turns![(((c.turn ?? 0) % n) + n) % n] : null;
+}
+
+/** The chore with its turn passed to the next person (done, or swapped). */
+export function nextTurn<T extends Pick<Chore, 'turns' | 'turn'>>(c: T): T {
+  return c.turns?.length ? { ...c, turn: ((c.turn ?? 0) + 1) % c.turns.length } : c;
+}
 
 export type FixedDays = { weekdays: number[] } | { monthDay: number };
 
@@ -141,7 +155,7 @@ export function withDone(chores: Chore[], history: Done[], id: string, at: numbe
     chores:
       c.everyDays === null
         ? chores.filter((x) => x.id !== id)
-        : chores.map((x) => (x.id === id ? { ...x, lastDone: Math.max(at, x.lastDone ?? 0), snoozedUntil: null } : x)),
+        : chores.map((x) => (x.id === id ? { ...nextTurn(x), lastDone: Math.max(at, x.lastDone ?? 0), snoozedUntil: null } : x)),
   };
 }
 

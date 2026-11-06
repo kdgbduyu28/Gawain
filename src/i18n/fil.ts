@@ -1039,5 +1039,12 @@ export const fil: Record<string, string> = {
   '{amount} left': '{amount} pa ang natitira',
   'more than the plan expected ({amount})': 'higit sa inaasahan ng plano ({amount})',
   'This week: {spent} of the {budget} budget': 'Ngayong linggo: {spent} sa {budget} na budget',
+
+  // Meal-planner chores (2026-11-06)
+  'Cook {dish}': 'Magluto ng {dish}',
+  '{name}: cook {dish}': '{name}: magluto ng {dish}',
+  'Marinate for {dish}': 'Ibabad sa marinade para sa {dish}',
+  'Soak for {dish}': 'Ibabad para sa {dish}',
+  'Prep for {dish}': 'Ihanda para sa {dish}',
 };
 

@@ -11,7 +11,7 @@ import { setLang, t, tDay } from './index';
 
 const SRC = join(__dirname, '..');
 // Every screen and component, plus the libraries that write text people see.
-const TRANSLATED = ['app', 'components', 'lib/time.ts', 'lib/reminders.ts', 'lib/announce.ts', 'lib/smarthome.ts', 'lib/icsFetch.ts', 'lib/web.ts', 'store/useHome.ts'];
+const TRANSLATED = ['app', 'components', 'lib/time.ts', 'lib/reminders.ts', 'lib/announce.ts', 'lib/smarthome.ts', 'lib/icsFetch.ts', 'lib/web.ts', 'lib/meals/cooking.ts', 'store/useHome.ts'];
 
 function files(p: string): string[] {
   const full = join(SRC, p);

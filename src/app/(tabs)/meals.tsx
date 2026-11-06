@@ -13,6 +13,7 @@ import { cookChore, prepChore } from '../../lib/meals/cooking';
 import { MEAL_LABEL, peso } from '../../lib/meals/labels';
 import { HEAVY_DAY, fromWhatYouHave, planLevel, portions, slotCost } from '../../lib/meals/planner';
 import { REGIONS } from '../../lib/meals/prices';
+import { weekSpend } from '../../lib/meals/trip';
 import { RECIPE } from '../../lib/meals/recipes';
 import { fmtDay, fmtMinutes } from '../../lib/time';
 import { useNow } from '../../lib/hooks';
@@ -149,6 +150,7 @@ export default function Meals() {
         </View>
         <Text style={[styles.levelText, { color: levelColor }]}>{levelText}</Text>
         <PayNote plan={plan} profile={profile} />
+        <SpentThisWeek now={now} />
         <Text style={styles.meta}>
           {t('{amount} a plate', { amount: peso(plan.total / Math.max(1, plan.slots.length * (profile.adults + profile.kids))) })} ·{' '}
           {meta ? t('{pct}% priced from government data', { pct: Math.round(meta.coverage * 100) }) : t('estimated prices')}
@@ -254,6 +256,37 @@ function HaveSection() {
         </Pressable>
       ))}
     </Section>
+  );
+}
+
+/** What the household has actually spent this week (from "Who paid" trips), against the budget. */
+function SpentThisWeek({ now }: { now: number }) {
+  const plan = useMeals((s) => s.plan);
+  const trips = useMeals((s) => s.trips);
+  if (!plan) return null;
+  const w = weekSpend(plan, trips, now);
+  if (!w.trips) {
+    return (
+      <Pressable onPress={() => router.push('/meals/split')} accessibilityRole="link">
+        <Text style={[styles.meta, { marginTop: 8, color: C.primaryText, fontWeight: '600' }]}>{t('Log what you spend to see it against the budget')}</Text>
+      </Pressable>
+    );
+  }
+  const color = w.level === 'over' ? C.dangerText : w.level === 'ahead' ? C.warnText : C.text;
+  return (
+    <Pressable onPress={() => router.push('/meals/split')} accessibilityRole="link" style={{ marginTop: 10 }}>
+      <Text style={[styles.meta, { color, fontWeight: '700', fontSize: 14 }]}>
+        {t('Spent {spent} of {budget} this week', { spent: peso(w.spent), budget: peso(plan.budget) })}
+      </Text>
+      <Text style={styles.meta}>
+        {w.level === 'over'
+          ? t('{amount} over budget', { amount: peso(-w.left) })
+          : w.daysLeft > 0
+            ? t(w.daysLeft === 1 ? '{amount} left for today' : '{amount} left for {n} days', { amount: peso(w.left), n: w.daysLeft })
+            : t('{amount} left', { amount: peso(w.left) })}
+        {w.level === 'ahead' ? ` · ${t('more than the plan expected ({amount})', { amount: peso(plan.total) })}` : ''}
+      </Text>
+    </Pressable>
   );
 }
 

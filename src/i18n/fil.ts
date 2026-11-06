@@ -1030,5 +1030,14 @@ export const fil: Record<string, string> = {
     'Tuwing matatapos, turno na ng susunod. Lalabas ang pangalan niya sa gawain at sa mga paalala.',
   'Leave empty if anyone can do it.': 'Iwanang blangko kung kahit sino ay puwedeng gumawa.',
   'Pass to {name}': 'Ipasa kay {name}',
+
+  // Spending this week (2026-11-06)
+  'Log what you spend to see it against the budget': 'I-log ang ginagastos mo para makita laban sa budget',
+  'Spent {spent} of {budget} this week': 'Nagastos ang {spent} sa {budget} ngayong linggo',
+  '{amount} left for today': '{amount} pa para ngayong araw',
+  '{amount} left for {n} days': '{amount} pa para sa {n} araw',
+  '{amount} left': '{amount} pa ang natitira',
+  'more than the plan expected ({amount})': 'higit sa inaasahan ng plano ({amount})',
+  'This week: {spent} of the {budget} budget': 'Ngayong linggo: {spent} sa {budget} na budget',
 };
 

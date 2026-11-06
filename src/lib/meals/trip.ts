@@ -120,3 +120,46 @@ export function settle(trips: Trip[], people: string[]): { total: number; share:
   }
   return { total, share, net, transfers };
 }
+
+// Spending this week ----------------------------------------------------------------
+
+export type WeekSpend = {
+  /** Start of the plan's week and the day after it ends. */
+  from: number;
+  to: number;
+  spent: number;
+  /** Budget minus what's spent (negative when over). */
+  left: number;
+  /** Days of the week still to come, today included. */
+  daysLeft: number;
+  /** over: past the budget; ahead: past what the plan expected to cost; ok: neither. */
+  level: 'over' | 'ahead' | 'ok';
+  trips: number;
+};
+
+const DAY_MS = 86_400_000;
+
+/** Grocery trips logged during the plan's week, against its budget and expected cost. */
+export function weekSpend(plan: { createdAt: number; total: number; budget: number }, trips: Trip[], now: number): WeekSpend {
+  const start = new Date(plan.createdAt);
+  start.setHours(0, 0, 0, 0);
+  const from = start.getTime();
+  const end = new Date(from);
+  end.setDate(end.getDate() + 7);
+  const to = end.getTime();
+  const mine = trips.filter((x) => x.at >= from && x.at < to);
+  const spent = mine.reduce((n, x) => n + x.amount, 0);
+  const today = new Date(now);
+  today.setHours(0, 0, 0, 0);
+  const daysLeft = Math.max(0, Math.min(7, Math.round((to - today.getTime()) / DAY_MS)));
+  return {
+    from,
+    to,
+    spent,
+    left: plan.budget - spent,
+    daysLeft,
+    level: spent > plan.budget ? 'over' : spent > plan.total ? 'ahead' : 'ok',
+    trips: mine.length,
+  };
+}
+

@@ -3,7 +3,7 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 import { Button, Card, Chip, Chips, Icon, Screen, Section, confirm } from '../../components/bits';
 import { locale, t } from '../../i18n';
 import { peso } from '../../lib/meals/labels';
-import { settle } from '../../lib/meals/trip';
+import { settle, weekSpend } from '../../lib/meals/trip';
 import { useMeals } from '../../store/useMeals';
 import { C, R, themed } from '../../theme';
 
@@ -11,6 +11,7 @@ import { C, R, themed } from '../../theme';
 export default function Split() {
   const trips = useMeals((s) => s.trips);
   const profile = useMeals((s) => s.profile);
+  const plan = useMeals((s) => s.plan);
   const cooks = profile?.cooks ?? [];
   const { logTrip, removeTrip } = useMeals.getState();
   const [extra, setExtra] = useState<string[]>([]);
@@ -41,6 +42,11 @@ export default function Split() {
         <Text style={styles.kicker}>{t('SPENT SO FAR')}</Text>
         <Text style={styles.total}>{peso(sum.total)}</Text>
         {people.length > 1 && <Text style={styles.meta}>{t('{amount} each for {n} people', { amount: peso(sum.share), n: people.length })}</Text>}
+        {plan && (
+          <Text style={styles.meta}>
+            {t('This week: {spent} of the {budget} budget', { spent: peso(weekSpend(plan, trips, Date.now()).spent), budget: peso(plan.budget) })}
+          </Text>
+        )}
         {sum.transfers.length > 0 ? (
           sum.transfers.map((x) => (
             <View key={`${x.from}-${x.to}`} style={styles.transfer}>

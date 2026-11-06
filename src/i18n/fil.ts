@@ -1046,5 +1046,11 @@ export const fil: Record<string, string> = {
   'Marinate for {dish}': 'Ibabad sa marinade para sa {dish}',
   'Soak for {dish}': 'Ibabad para sa {dish}',
   'Prep for {dish}': 'Ihanda para sa {dish}',
+
+  // Week recap (2026-11-06)
+  '1 chore done in the last 7 days': '1 gawain ang natapos nitong nakaraang 7 araw',
+  '{n} chores done in the last 7 days': '{n} gawain ang natapos nitong nakaraang 7 araw',
+  '{pct}% on time': '{pct}% on time',
+  'Taking turns: {people}': 'Salitan: {people}',
 };
 

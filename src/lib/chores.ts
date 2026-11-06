@@ -87,7 +87,14 @@ function fixedDue(c: Chore, on: FixedDays, now: number): number {
   return d;
 }
 
-export type Done = { choreId: string; at: number; /** Days late (0 when on time or early). */ late: number };
+export type Done = {
+  choreId: string;
+  at: number;
+  /** Days late (0 when on time or early). */
+  late: number;
+  /** Whose turn it was, for chores taken in turns. */
+  by?: string;
+};
 
 export const isFixed = (c: Chore): c is Chore & { on: FixedDays } =>
   !!c.on && ('weekdays' in c.on ? c.on.weekdays.length > 0 : c.on.monthDay >= 1);
@@ -150,8 +157,9 @@ export function withDone(chores: Chore[], history: Done[], id: string, at: numbe
   const c = chores.find((x) => x.id === id);
   if (!c) return null;
   const late = status(c, at) === 'overdue' ? daysLate(c, at) : 0;
+  const by = whoseTurn(c);
   return {
-    history: [...history, { choreId: id, at, late }].slice(-maxHistory),
+    history: [...history, { choreId: id, at, late, ...(by ? { by } : {}) }].slice(-maxHistory),
     chores:
       c.everyDays === null
         ? chores.filter((x) => x.id !== id)
@@ -187,5 +195,20 @@ export function fmtRepeat(c: Pick<Chore, 'everyDays' | 'on'>): string {
   }
   const n = c.on.monthDay;
   return t('every month on the {day}', { day: getLang() === 'fil' ? `ika-${n}` : ordinal(n) });
+}
+
+export type Recap = { done: number; onTime: number | null; byPerson: { name: string; n: number }[] };
+
+/** The last 7 days: how many chores got done, the share on time, and who did the ones taken in turns. */
+export function weekRecap(history: Done[], now: number): Recap {
+  const since = addDays(startOfDay(now), -6);
+  const week = history.filter((h) => h.at >= since && h.at <= now);
+  const counts = new Map<string, number>();
+  for (const h of week) if (h.by) counts.set(h.by, (counts.get(h.by) ?? 0) + 1);
+  return {
+    done: week.length,
+    onTime: week.length ? week.filter((h) => h.late === 0).length / week.length : null,
+    byPerson: [...counts].map(([name, n]) => ({ name, n })).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name)),
+  };
 }
 

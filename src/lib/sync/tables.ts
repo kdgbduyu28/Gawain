@@ -153,7 +153,9 @@ export const TABLES: Spec[] = [
       const byId = new Map(s.history.map((h) => [historyId(h), h]));
       for (const id in apply) {
         const d = apply[id] === null ? null : parse(apply[id]!);
-        if (d && typeof d.choreId === 'string' && typeof d.at === 'number') byId.set(id, { choreId: d.choreId, at: d.at, late: Number(d.late) || 0 });
+        if (d && typeof d.choreId === 'string' && typeof d.at === 'number') {
+          byId.set(id, { choreId: d.choreId, at: d.at, late: Number(d.late) || 0, ...(typeof d.by === 'string' && d.by ? { by: d.by } : {}) });
+        }
         else byId.delete(id);
       }
       return { history: [...byId.values()].sort((a, b) => a.at - b.at).slice(-MAX_HISTORY) };

@@ -9,6 +9,7 @@ import { Announcer } from '../components/Announcer';
 import { Background } from '../components/Background';
 import { UndoToast } from '../components/UndoToast';
 import { WebNotifier } from '../components/WebNotifier';
+import { installErrorReporting, reportError } from '../lib/report';
 import { startSync } from '../lib/sync/engine';
 import { IS_WEB } from '../lib/web';
 // Registers the background geofence task at startup (phone builds only).
@@ -16,6 +17,8 @@ import '../lib/places';
 import { setLang, t } from '../i18n';
 import { useHome } from '../store/useHome';
 import { C, Scheme, setScheme } from '../theme';
+
+installErrorReporting();
 
 export default function RootLayout() {
   const system = useColorScheme();
@@ -70,7 +73,8 @@ export default function RootLayout() {
 
 /** Shown instead of the app when a screen throws while rendering. Uses the palette and
  *  language the layout last set, since the providers above it are gone at this point. */
-export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => reportError(error), [error]);
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: C.bg }}>
       <Text accessibilityRole="header" style={{ fontSize: 20, fontWeight: '700', color: C.text, textAlign: 'center' }}>

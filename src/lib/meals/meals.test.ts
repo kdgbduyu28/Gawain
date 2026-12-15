@@ -208,6 +208,13 @@ describe('making a plan', () => {
     }
   });
 
+  it('does not also turn a batch-cooked dinner into tomorrow\'s leftover dish', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const plan = makePlan({ ...base, vibes: ['batch'] }, book, seed);
+      for (const s of plan.slots.filter((x) => x.cook && x.linked.length)) expect(s.extraFor, `seed ${seed}`).toBeUndefined();
+    }
+  });
+
   it('uses what you already have and leaves it off the bill', () => {
     const haveEggs = { ...base, have: ['egg', 'rice', 'garlic', 'onion'] };
     const plan = makePlan(haveEggs, book, 5);

@@ -404,6 +404,9 @@ export function chainLeftovers(slots: Slot[], p: Profile, days: number[], dates:
     for (const c of chains) {
       const lo = c.leftover!;
       const matches = lo.from === 'rice' ? !!r.rice && src.meal === 'dinner' : lo.from.includes(r.id);
+      // A batch-cooked dinner's leftovers already go to tomorrow's lunch; chaining the dish
+      // too would serve it three meals running. Its extra rice is still free for sinangag.
+      if (lo.from !== 'rice' && src.linked.length) continue;
       if (!matches || (usedChain.get(c.id) ?? 0) >= (lo.from === 'rice' ? 2 : 1)) continue;
       const target = slots.find((t) => t.day === next && c.meals.includes(t.meal) && t.cook && !t.uses && !t.feeds && !t.linked.length);
       if (!target) continue;

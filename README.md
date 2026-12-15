@@ -4,6 +4,11 @@ Chores and groceries for a work-from-home day. Gawain fits chores into the gaps 
 
 **Web app:** https://gawain-ccn.pages.dev
 
+<p align="center">
+  <img src="docs/screenshot.png" alt="Gawain on a desktop browser" width="72%">
+  <img src="docs/screenshot-mobile.png" alt="Gawain on a phone" width="22%">
+</p>
+
 ## What it does
 
 - **Chores that repeat from when you last did them.** Doing one late moves the next one too. One-offs, errands, snooze, history and streaks.

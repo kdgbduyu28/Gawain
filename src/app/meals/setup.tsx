@@ -260,11 +260,11 @@ function Stepper({ label, hint, value, onChange }: { label: string; hint: string
         <Text style={styles.optionLabel}>{label}</Text>
         <Text style={styles.help}>{hint}</Text>
       </View>
-      <Pressable onPress={() => onChange(Math.max(0, value - 1))} style={styles.step} accessibilityLabel={t('Fewer {what}', { what: label.toLowerCase() })}>
+      <Pressable accessibilityRole="button" onPress={() => onChange(Math.max(0, value - 1))} style={styles.step} accessibilityLabel={t('Fewer {what}', { what: label.toLowerCase() })}>
         <Icon name="remove" size={20} color={C.primaryText} />
       </Pressable>
       <Text style={styles.stepValue}>{value}</Text>
-      <Pressable onPress={() => onChange(Math.min(12, value + 1))} style={styles.step} accessibilityLabel={t('More {what}', { what: label.toLowerCase() })}>
+      <Pressable accessibilityRole="button" onPress={() => onChange(Math.min(12, value + 1))} style={styles.step} accessibilityLabel={t('More {what}', { what: label.toLowerCase() })}>
         <Icon name="add" size={20} color={C.primaryText} />
       </Pressable>
     </View>

@@ -10,7 +10,8 @@ import { t } from '../i18n';
 export type IconName = keyof typeof Ionicons.glyphMap;
 
 export function Icon({ name, size = 20, color = C.text }: { name: string; size?: number; color?: string }) {
-  return <Ionicons name={name as IconName} size={size} color={color} />;
+  // Decorative: every icon sits next to text or inside a labelled button.
+  return <Ionicons name={name as IconName} size={size} color={color} aria-hidden accessibilityElementsHidden importantForAccessibility="no" />;
 }
 
 /** Asks before something that can't be undone. */
@@ -51,7 +52,7 @@ export function Screen({
       <View style={[styles.header, { paddingTop: insets.top + (stack ? 4 : 12) }]}>
         <View style={styles.wrapRow}>
           {stack && (
-            <Pressable onPress={back} hitSlop={10} accessibilityLabel={t('Back')} style={{ marginRight: 8 }}>
+            <Pressable accessibilityRole="button" onPress={back} hitSlop={10} accessibilityLabel={t('Back')} style={{ marginRight: 8 }}>
               <Icon name="arrow-back" size={24} color={C.primaryText} />
             </Pressable>
           )}
@@ -89,7 +90,7 @@ export function Section({ title, right, children }: { title?: string; right?: Re
 export function Card({ children, style, onPress }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void }) {
   if (onPress)
     return (
-      <Pressable onPress={onPress} style={({ pressed }) => [styles.card, style, pressed && { opacity: 0.85 }]}>
+      <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.card, style, pressed && { opacity: 0.85 }]}>
         {children}
       </Pressable>
     );
@@ -220,7 +221,7 @@ export function ToggleRow({ label, hint, value, onChange, disabled }: { label: s
 
 export function LinkRow({ icon, label, hint, onPress }: { icon: string; label: string; hint?: string; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}>
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}>
       <Icon name={icon} size={20} color={C.primaryText} />
       <View style={{ flex: 1 }}>
         <Text style={styles.rowTitle}>{label}</Text>

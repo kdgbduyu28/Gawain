@@ -41,7 +41,7 @@ export function WebNotifier() {
   if (!banner) return null;
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { top: insets.top + 8 }]}>
-      <Pressable
+      <Pressable accessibilityRole="button"
         style={styles.banner}
         onPress={() => {
           setBanner(null);
@@ -54,7 +54,7 @@ export function WebNotifier() {
           <Text style={styles.title}>{banner.title}</Text>
           <Text style={styles.body}>{banner.body}</Text>
         </View>
-        <Pressable onPress={() => setBanner(null)} hitSlop={10} accessibilityLabel={t('Dismiss')}>
+        <Pressable accessibilityRole="button" onPress={() => setBanner(null)} hitSlop={10} accessibilityLabel={t('Dismiss')}>
           <Icon name="close" size={20} color={C.onColor} />
         </Pressable>
       </Pressable>

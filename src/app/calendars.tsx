@@ -77,7 +77,7 @@ export default function CalendarsScreen() {
             <Text style={[styles.title, { flex: 1 }]} numberOfLines={1}>
               {shortLink(u)}
             </Text>
-            <Pressable onPress={() => setSettings({ icsUrls: icsUrls.filter((x) => x !== u) })} hitSlop={10} accessibilityLabel={t('Remove calendar link')}>
+            <Pressable accessibilityRole="button" onPress={() => setSettings({ icsUrls: icsUrls.filter((x) => x !== u) })} hitSlop={10} accessibilityLabel={t('Remove calendar link')}>
               <Icon name="trash-outline" size={20} color={C.muted} />
             </Pressable>
           </View>

@@ -209,7 +209,7 @@ export default function Dish() {
           {sides.map((side) => {
             const on = !!slot?.sides.includes(side.id);
             return (
-              <Pressable key={side.id} onPress={() => cookSlot && toggleSide(cookSlot.key, side.id)} disabled={!cookSlot} style={[styles.alt, on && styles.altOn]}>
+              <Pressable key={side.id} accessibilityRole="checkbox" accessibilityState={{ checked: on, disabled: !cookSlot }} onPress={() => cookSlot && toggleSide(cookSlot.key, side.id)} disabled={!cookSlot} style={[styles.alt, on && styles.altOn]}>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.altName}>{side.name}</Text>
                   <Text style={styles.meta}>
@@ -228,7 +228,7 @@ export default function Dish() {
           {alts.map(({ recipe: r, cost: c }) => {
             const delta = c - cost;
             return (
-              <Pressable key={r.id} onPress={() => slot && swap(slot.key, r.id)} style={styles.alt}>
+              <Pressable accessibilityRole="button" key={r.id} onPress={() => slot && swap(slot.key, r.id)} style={styles.alt}>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.altName}>{r.name}</Text>
                   <Text style={styles.meta}>

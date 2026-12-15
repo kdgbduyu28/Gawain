@@ -62,14 +62,14 @@ export default function ScheduleScreen() {
         )}
         <View style={{ height: 12 }} />
         {blocks.map((b) => (
-          <Pressable key={b.id} onPress={() => setDraft(b)} style={styles.block}>
+          <Pressable accessibilityRole="button" key={b.id} onPress={() => setDraft(b)} style={styles.block}>
             <View style={{ flex: 1 }}>
               <Text style={styles.blockTitle}>{b.title}</Text>
               <Text style={styles.blockMeta}>
                 {WEEK.filter((d) => b.days.includes(d)).map(weekdayName).join(', ')} · {fmtClock(b.start)}–{fmtClock(b.end)}
               </Text>
             </View>
-            <Pressable onPress={() => removeBlock(b.id)} hitSlop={10} accessibilityLabel={t('Delete {name}', { name: b.title })}>
+            <Pressable accessibilityRole="button" onPress={() => removeBlock(b.id)} hitSlop={10} accessibilityLabel={t('Delete {name}', { name: b.title })}>
               <Icon name="trash-outline" size={20} color={C.muted} />
             </Pressable>
           </Pressable>

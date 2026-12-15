@@ -129,7 +129,7 @@ export default function Meals() {
       title={t('Meals')}
       subtitle={`${t(profile.adults + profile.kids === 1 ? '{meals} meals for 1 person' : '{meals} meals for {people} people', { meals: plan.slots.length, people: profile.adults + profile.kids })} · ${region}`}
       right={
-        <Pressable onPress={() => router.push('/meals/setup')} hitSlop={10} accessibilityLabel={t('Edit answers')}>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/meals/setup')} hitSlop={10} accessibilityLabel={t('Edit answers')}>
           <Icon name="options-outline" size={24} color={C.primaryText} />
         </Pressable>
       }
@@ -203,7 +203,7 @@ export default function Meals() {
               .filter(Boolean)
               .join(' · ');
             return (
-              <Pressable key={s.key} onPress={() => router.push({ pathname: '/meals/dish', params: { key: s.key } })} style={({ pressed }) => [styles.slot, pressed && { opacity: 0.8 }]}>
+              <Pressable accessibilityRole="button" key={s.key} onPress={() => router.push({ pathname: '/meals/dish', params: { key: s.key } })} style={({ pressed }) => [styles.slot, pressed && { opacity: 0.8 }]}>
                 <Text style={styles.mealLabel}>{t(MEAL_LABEL[s.meal])}</Text>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.dish} numberOfLines={1}>
@@ -244,7 +244,7 @@ function HaveSection() {
   return (
     <Section title={t('Make it with what you have')}>
       {top.map(({ recipe, share, missing }) => (
-        <Pressable key={recipe.id} onPress={() => router.push({ pathname: '/meals/dish', params: { id: recipe.id } })} style={styles.slot}>
+        <Pressable accessibilityRole="button" key={recipe.id} onPress={() => router.push({ pathname: '/meals/dish', params: { id: recipe.id } })} style={styles.slot}>
           <View style={{ flex: 1 }}>
             <Text style={styles.dish}>{recipe.name}</Text>
             <Text style={styles.meta} numberOfLines={1}>

@@ -108,7 +108,7 @@ function PlaceRow({ name, meta, radius, onRadius, onRemove }: { name: string; me
           <Text style={styles.title}>{name}</Text>
           <Text style={styles.help}>{meta}</Text>
         </View>
-        <Pressable onPress={onRemove} hitSlop={10} accessibilityLabel={t('Remove {name}', { name })}>
+        <Pressable accessibilityRole="button" onPress={onRemove} hitSlop={10} accessibilityLabel={t('Remove {name}', { name })}>
           <Icon name="trash-outline" size={20} color={C.muted} />
         </Pressable>
       </View>

@@ -66,7 +66,7 @@ function ShoppingList() {
           submitBehavior="submit"
           style={styles.addInput}
         />
-        <Pressable onPress={add} style={styles.addBtn} accessibilityLabel={t('Add to list')}>
+        <Pressable accessibilityRole="button" onPress={add} style={styles.addBtn} accessibilityLabel={t('Add to list')}>
           <Icon name="add" size={22} color={C.onColor} />
         </Pressable>
       </View>
@@ -112,7 +112,7 @@ function ShoppingList() {
                     buy(i.id);
                   }}
                 />
-                <Pressable style={{ flex: 1 }} onPress={() => router.push({ pathname: '/item', params: { id: i.id } })}>
+                <Pressable accessibilityRole="button" style={{ flex: 1 }} onPress={() => router.push({ pathname: '/item', params: { id: i.id } })}>
                   <Text style={styles.name}>{i.name}</Text>
                   <Text style={styles.meta}>
                     {[i.level === 'out' ? t('Out') : i.level === 'low' ? t('Running low') : null, i.note, places.find((p) => p.id === i.store)?.name]
@@ -120,7 +120,7 @@ function ShoppingList() {
                       .join(' · ') || t(i.tracked ? 'Pantry item' : 'One-off')}
                   </Text>
                 </Pressable>
-                <Pressable onPress={() => toggleList(i.id)} hitSlop={8} accessibilityLabel={t('Remove {name} from list', { name: i.name })}>
+                <Pressable accessibilityRole="button" onPress={() => toggleList(i.id)} hitSlop={8} accessibilityLabel={t('Remove {name} from list', { name: i.name })}>
                   <Icon name="close" size={20} color={C.muted} />
                 </Pressable>
               </View>
@@ -165,7 +165,7 @@ function Pantry() {
                 ? t('Bought {day}', { day: fmtDay(i.bought[i.bought.length - 1], now) })
                 : t('Not bought yet');
         return (
-          <Pressable key={i.id} onPress={() => router.push({ pathname: '/item', params: { id: i.id } })} style={styles.pantryRow}>
+          <Pressable accessibilityRole="button" key={i.id} onPress={() => router.push({ pathname: '/item', params: { id: i.id } })} style={styles.pantryRow}>
             <View style={{ flex: 1 }}>
               <Text style={styles.name}>
                 {i.name}

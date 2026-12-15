@@ -111,7 +111,7 @@ export default function Split() {
                     {x.note ? ` · ${x.note}` : ''}
                   </Text>
                 </View>
-                <Pressable onPress={() => removeTrip(x.id)} hitSlop={10} accessibilityLabel={t('Remove')}>
+                <Pressable accessibilityRole="button" onPress={() => removeTrip(x.id)} hitSlop={10} accessibilityLabel={t('Remove')}>
                   <Icon name="trash-outline" size={18} color={C.muted} />
                 </Pressable>
               </View>

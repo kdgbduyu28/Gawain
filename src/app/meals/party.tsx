@@ -86,7 +86,7 @@ export default function Party() {
             <Chip key={r.id} label={r.name} active={picked.includes(r.id)} onPress={() => toggle(r.id)} />
           ))}
         </Chips>
-        <Pressable onPress={() => setMore(!more)} style={{ marginTop: 8 }}>
+        <Pressable accessibilityRole="button" onPress={() => setMore(!more)} style={{ marginTop: 8 }}>
           <Text style={styles.link}>{more ? t('Just handaan favourites') : t('Show every dish')}</Text>
         </Pressable>
       </Section>
@@ -107,7 +107,7 @@ export default function Party() {
               <View style={styles.done}>
                 <Icon name="checkmark-circle" size={16} color={C.primaryText} />
                 <Text style={styles.doneText}>{done}</Text>
-                <Pressable onPress={() => router.navigate('/groceries')}>
+                <Pressable accessibilityRole="button" onPress={() => router.navigate('/groceries')}>
                   <Text style={styles.link}>{t('Open Groceries')}</Text>
                 </Pressable>
               </View>
@@ -137,11 +137,11 @@ function Counter({ label, value, onChange, step }: { label: string; value: numbe
   return (
     <View style={styles.counter}>
       <Text style={styles.counterLabel}>{label}</Text>
-      <Pressable onPress={() => onChange(Math.max(0, value - step))} style={styles.step} accessibilityLabel={t('Fewer {what}', { what: label.toLowerCase() })}>
+      <Pressable accessibilityRole="button" onPress={() => onChange(Math.max(0, value - step))} style={styles.step} accessibilityLabel={t('Fewer {what}', { what: label.toLowerCase() })}>
         <Icon name="remove" size={20} color={C.primaryText} />
       </Pressable>
       <Text style={styles.count}>{value}</Text>
-      <Pressable onPress={() => onChange(Math.min(300, value + step))} style={styles.step} accessibilityLabel={t('More {what}', { what: label.toLowerCase() })}>
+      <Pressable accessibilityRole="button" onPress={() => onChange(Math.min(300, value + step))} style={styles.step} accessibilityLabel={t('More {what}', { what: label.toLowerCase() })}>
         <Icon name="add" size={20} color={C.primaryText} />
       </Pressable>
     </View>

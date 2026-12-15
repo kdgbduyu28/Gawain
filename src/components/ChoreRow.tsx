@@ -29,7 +29,7 @@ export function ChoreRow({ chore, now, hideRoom }: { chore: Chore; now: number; 
   const who = whoseTurn(chore);
   if (who) meta.unshift(t("{name}'s turn", { name: who }));
   return (
-    <Pressable
+    <Pressable accessibilityRole="button"
       onPress={() => router.push({ pathname: '/chore', params: { id: chore.id } })}
       style={({ pressed }) => [styles.row, pressed && { opacity: 0.8 }]}
     >

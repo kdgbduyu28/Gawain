@@ -25,6 +25,7 @@ jobs:
       - run: npm ci
       - name: Typecheck
         run: npx tsc --noEmit
-      # `npx expo lint` is left out until its 3 current errors are fixed.
+      - name: Lint
+        run: npx expo lint
       - name: Test
         run: npx vitest run

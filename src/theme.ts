@@ -1,6 +1,8 @@
-import { StyleSheet } from 'react-native';
+import { createTheme } from '@kdgbduyu28/rn-kit/theme';
 
-export type Scheme = 'light' | 'dark';
+import type { Scheme } from '@kdgbduyu28/rn-kit/theme';
+
+export type { Scheme };
 
 const shared = {
   // Deep green: white text on it is 5.5:1.
@@ -48,37 +50,12 @@ const dark: Palette = {
   overlay: 'rgba(0,0,0,0.65)',
 };
 
-const PALETTES: Record<Scheme, Palette> = { light, dark };
-
-let current: Scheme = 'light';
-
 /**
- * Switch palettes. Call before rendering the tree for the new scheme; the root
- * layout keys the app on the scheme so every screen re-renders with it.
+ * The active palette (`C`), StyleSheets built once per scheme (`themed`, in place of
+ * StyleSheet.create) and the scheme switch. Call `setScheme` before rendering; the root
+ * layout keys the tree on the scheme so every screen re-renders with it.
  */
-export function setScheme(s: Scheme) {
-  current = s;
-}
-
-export function getScheme(): Scheme {
-  return current;
-}
-
-/** The active palette. Reads always return the current scheme's value. */
-export const C: Palette = new Proxy(light, {
-  get: (_, key) => PALETTES[current][key as keyof Palette],
-}) as Palette;
-
-/**
- * StyleSheet that is built once per scheme, on first use. Use in place of
- * StyleSheet.create so styles that reference `C` pick up dark mode.
- */
-export function themed<T extends StyleSheet.NamedStyles<T>>(build: () => T): T {
-  const cache: Partial<Record<Scheme, T>> = {};
-  return new Proxy({} as T, {
-    get: (_, key) => (cache[current] ??= StyleSheet.create(build()))[key as keyof T],
-  });
-}
+export const { C, themed, setScheme, getScheme } = createTheme<Palette>({ light, dark });
 
 export const R = { sm: 6, md: 10, lg: 14, pill: 999 };
 

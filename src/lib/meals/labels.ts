@@ -108,4 +108,4 @@ export const BUDGET_LEVEL: Record<BudgetLevel, { label: string; hint: string; to
 
 export const MEAL_LABEL: Record<Meal, string> = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snack: 'Merienda' };
 
-export const peso = (n: number) => `₱${Math.round(n).toLocaleString('en-PH')}`;
+export { peso } from '@kdgbduyu28/rn-kit/format';

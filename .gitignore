@@ -45,3 +45,10 @@ yarn-error.*
 
 # wrangler local state
 .wrangler/
+
+# Secrets and local settings
+.env.*
+*.keystore
+key.properties
+.claude/settings.local.json
+!.env.example

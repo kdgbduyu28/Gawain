@@ -11,9 +11,10 @@ import { C } from '../../theme';
 type IconName = keyof typeof Ionicons.glyphMap;
 
 function icon(active: IconName, inactive: IconName) {
-  return ({ color, focused, size }: { color: ColorValue; focused: boolean; size: number }) => (
-    <Ionicons name={focused ? active : inactive} color={color} size={size} />
-  );
+  function TabIcon({ color, focused, size }: { color: ColorValue; focused: boolean; size: number }) {
+    return <Ionicons name={focused ? active : inactive} color={color} size={size} />;
+  }
+  return TabIcon;
 }
 
 export default function TabLayout() {

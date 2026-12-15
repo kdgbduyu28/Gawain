@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { ReactNode, useEffect, useState } from 'react';
+import { ReactNode, useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, StyleProp, Switch, Text, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Clock, fmtClock, parseClock, weekdayName } from '../lib/time';
@@ -185,8 +185,14 @@ export function Field({ label, ...props }: { label?: string } & TextInputProps) 
 
 /** Text box for a time of day: accepts "9", "9:30", "2pm", "14:00". */
 export function TimeField({ label, value, onChange }: { label: string; value: Clock; onChange: (c: Clock) => void }) {
-  const [text, setText] = useState(fmtClock(value));
-  useEffect(() => setText(fmtClock(value)), [value]);
+  const shown = fmtClock(value);
+  const [text, setText] = useState(shown);
+  // When the saved time changes from outside, show it (adjusting state while rendering, not in an effect).
+  const [synced, setSynced] = useState(shown);
+  if (synced !== shown) {
+    setSynced(shown);
+    setText(shown);
+  }
   const commit = () => {
     const c = parseClock(text);
     if (c) onChange(c);

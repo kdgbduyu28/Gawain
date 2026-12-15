@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { Button, Card, Chip, Chips, Icon, Screen, Section, confirm } from '../../components/bits';
 import { locale, t } from '../../i18n';
+import { useNow } from '../../lib/hooks';
 import { peso } from '../../lib/meals/labels';
 import { settle, weekSpend } from '../../lib/meals/trip';
 import { useMeals } from '../../store/useMeals';
@@ -12,6 +13,7 @@ export default function Split() {
   const trips = useMeals((s) => s.trips);
   const profile = useMeals((s) => s.profile);
   const plan = useMeals((s) => s.plan);
+  const now = useNow();
   const cooks = profile?.cooks ?? [];
   const { logTrip, removeTrip } = useMeals.getState();
   const [extra, setExtra] = useState<string[]>([]);
@@ -44,7 +46,7 @@ export default function Split() {
         {people.length > 1 && <Text style={styles.meta}>{t('{amount} each for {n} people', { amount: peso(sum.share), n: people.length })}</Text>}
         {plan && (
           <Text style={styles.meta}>
-            {t('This week: {spent} of the {budget} budget', { spent: peso(weekSpend(plan, trips, Date.now()).spent), budget: peso(plan.budget) })}
+            {t('This week: {spent} of the {budget} budget', { spent: peso(weekSpend(plan, trips, now).spent), budget: peso(plan.budget) })}
           </Text>
         )}
         {sum.transfers.length > 0 ? (

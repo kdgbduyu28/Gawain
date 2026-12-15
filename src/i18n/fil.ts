@@ -1052,5 +1052,10 @@ export const fil: Record<string, string> = {
   '{n} chores done in the last 7 days': '{n} gawain ang natapos nitong nakaraang 7 araw',
   '{pct}% on time': '{pct}% on time',
   'Taking turns: {people}': 'Salitan: {people}',
-};
 
+  // Error screen
+  'Something went wrong': 'May nagkaproblema',
+  'This screen hit an error. Try again, and if it keeps happening, restart the app.':
+    'Nagka-error ang screen na ito. Subukan ulit, at kung paulit-ulit, i-restart ang app.',
+  Retry: 'Subukan ulit',
+};

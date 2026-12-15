@@ -1,7 +1,8 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import type { ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { View, useColorScheme } from 'react-native';
+import { Pressable, Text, useColorScheme, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Announcer } from '../components/Announcer';
@@ -12,7 +13,7 @@ import { startSync } from '../lib/sync/engine';
 import { IS_WEB } from '../lib/web';
 // Registers the background geofence task at startup (phone builds only).
 import '../lib/places';
-import { setLang } from '../i18n';
+import { setLang, t } from '../i18n';
 import { useHome } from '../store/useHome';
 import { C, Scheme, setScheme } from '../theme';
 
@@ -64,5 +65,27 @@ export default function RootLayout() {
         </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
+  );
+}
+
+/** Shown instead of the app when a screen throws while rendering. Uses the palette and
+ *  language the layout last set, since the providers above it are gone at this point. */
+export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: C.bg }}>
+      <Text accessibilityRole="header" style={{ fontSize: 20, fontWeight: '700', color: C.text, textAlign: 'center' }}>
+        {t('Something went wrong')}
+      </Text>
+      <Text style={{ marginTop: 8, fontSize: 15, color: C.muted, textAlign: 'center', maxWidth: 360 }}>
+        {t('This screen hit an error. Try again, and if it keeps happening, restart the app.')}
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => void retry()}
+        style={({ pressed }) => ({ marginTop: 20, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 999, backgroundColor: C.primary, opacity: pressed ? 0.85 : 1 })}
+      >
+        <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '600' }}>{t('Retry')}</Text>
+      </Pressable>
+    </View>
   );
 }

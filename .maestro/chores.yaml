@@ -1,0 +1,18 @@
+appId: com.gawain.app
+name: Add a chore and mark it done
+---
+- runFlow: common/start.yaml
+- tapOn:
+    id: tab-chores
+- tapOn: 'Add chore'
+- assertVisible: 'New chore'
+# A one-off is due today, so it sits at the top of the list.
+- tapOn: 'Just once'
+- tapOn: 'e.g. Clean the fridge'
+- inputText: 'Test the smoke alarm'
+- tapOn: 'Save'
+
+- assertVisible: 'Test the smoke alarm'
+- tapOn: 'Mark Test the smoke alarm done'
+- assertVisible: '1 chore done in the last 7 days.*'
+- assertNotVisible: 'Test the smoke alarm'

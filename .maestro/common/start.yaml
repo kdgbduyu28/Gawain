@@ -1,0 +1,13 @@
+# A fresh install with the starter chores and pantry, past the welcome screen.
+appId: com.gawain.app
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: 'Start with 7 chores and 8 pantry items'
+    timeout: 60000
+- tapOn: 'Start with 7 chores and 8 pantry items'
+- extendedWaitUntil:
+    visible:
+      id: tab-chores
+    timeout: 20000

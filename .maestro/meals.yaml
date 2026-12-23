@@ -1,0 +1,34 @@
+appId: com.gawain.app
+name: Plan a week of meals
+---
+- runFlow: common/start.yaml
+- tapOn:
+    id: tab-meals
+- tapOn: 'Start'
+- assertVisible: 'Step 1 of 10'
+# The saved defaults are enough for a plan, so walk straight through.
+- repeat:
+    times: 9
+    commands:
+      - tapOn: 'Next'
+- assertVisible: 'Step 10 of 10'
+- extendedWaitUntil:
+    visible:
+      text: 'Make my plan'
+      enabled: true
+    timeout: 60000
+- tapOn: 'Make my plan'
+
+- extendedWaitUntil:
+    visible: 'EXPECTED GROCERIES'
+    timeout: 60000
+# The emulator is offline, so the plan uses the prices built into the app.
+- scrollUntilVisible:
+    element: "Couldn't reach Presyo.*"
+- scrollUntilVisible:
+    element: 'Grocery list'
+    direction: UP
+- tapOn: 'Grocery list'
+- assertVisible: '.* things to buy · about .*'
+- tapOn: 'Back'
+- assertVisible: 'EXPECTED GROCERIES'

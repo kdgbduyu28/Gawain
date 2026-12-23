@@ -214,7 +214,7 @@ export function ToggleRow({ label, hint, value, onChange, disabled }: { label: s
         <Text style={styles.rowTitle}>{label}</Text>
         {hint ? <Text style={styles.rowHint}>{hint}</Text> : null}
       </View>
-      <Switch value={value} onValueChange={onChange} disabled={disabled} trackColor={{ true: C.primary, false: C.line }} thumbColor="#fff" />
+      <Switch value={value} onValueChange={onChange} disabled={disabled} accessibilityLabel={label} trackColor={{ true: C.primary, false: C.line }} thumbColor="#fff" />
     </View>
   );
 }

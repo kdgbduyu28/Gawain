@@ -179,6 +179,15 @@ describe('making a plan', () => {
     expect(plan.total).toBeLessThanOrEqual(g.typical);
   });
 
+  it('stays under budget whatever week it is, holidays included', () => {
+    const { typical } = budgetGuide(base, book);
+    // An ordinary week, Christmas week, and Rizal Day to New Year (where handaan dishes score higher).
+    for (const from of [new Date(2026, 9, 12), new Date(2026, 11, 21), new Date(2026, 11, 28)]) {
+      const plan = makePlan({ ...base, budget: typical }, book, { seed: 7, from: from.getTime() });
+      expect(plan.total, from.toDateString()).toBeLessThanOrEqual(typical);
+    }
+  });
+
   it('is repeatable for a seed and varied across seeds', () => {
     const a = makePlan(base, book, 1).slots.map((s) => s.recipeId);
     expect(makePlan(base, book, 1).slots.map((s) => s.recipeId)).toEqual(a);

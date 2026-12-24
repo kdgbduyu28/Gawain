@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Chore, daysLate, dueAt, dueNow, status, streak } from './chores';
+import { Chore, daysLate, dueAt, dueNow, status, streak, weekRecap } from './chores';
 import { Busy, Schedule, gapsOn, merge, remindAt, suggest } from './gaps';
 import { Item, lastsDays, runOutAt, stock, withBought, withLevel } from './pantry';
 import { awayText, plan } from './reminders';
@@ -84,6 +84,12 @@ describe('chore intervals', () => {
     const daily = chore({ id: 'd', everyDays: 1, lastDone: day(-2) });
     const monthly = chore({ id: 'm', everyDays: 30, lastDone: day(-31) });
     expect(dueNow([monthly, daily], NOW).map((c) => c.id)).toEqual(['d', 'm']);
+  });
+
+  it('recaps the last 7 days, including a chore done since the screen last refreshed its clock', () => {
+    const done = (at: number, late = 0) => ({ choreId: 'c1', at, late });
+    expect(weekRecap([done(NOW + 25_000)], NOW)).toEqual({ done: 1, onTime: 1, byPerson: [] });
+    expect(weekRecap([done(day(-7)), done(day(-6), 2), done(day(0)), done(day(1))], NOW)).toMatchObject({ done: 2, onTime: 0.5 });
   });
 
   it('streak counts on-time completions back from the latest', () => {

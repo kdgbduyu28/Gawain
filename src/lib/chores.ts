@@ -201,8 +201,11 @@ export type Recap = { done: number; onTime: number | null; byPerson: { name: str
 
 /** The last 7 days: how many chores got done, the share on time, and who did the ones taken in turns. */
 export function weekRecap(history: Done[], now: number): Recap {
+  // Whole days, through the end of today: screens refresh `now` once a minute, so a
+  // chore just marked done is stamped a little after it and still has to count.
   const since = addDays(startOfDay(now), -6);
-  const week = history.filter((h) => h.at >= since && h.at <= now);
+  const until = addDays(startOfDay(now), 1);
+  const week = history.filter((h) => h.at >= since && h.at < until);
   const counts = new Map<string, number>();
   for (const h of week) if (h.by) counts.set(h.by, (counts.get(h.by) ?? 0) + 1);
   return {

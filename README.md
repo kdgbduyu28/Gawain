@@ -37,4 +37,6 @@ npm run typecheck
 ./scripts/release.sh   # build the web app and deploy to Cloudflare Pages
 ```
 
+End-to-end tests are [Maestro](https://maestro.dev) flows in `.maestro/`. The Android E2E workflow runs them on an emulator, offline and signed out, for pull requests that touch the app, or from **Run workflow** on the Actions tab.
+
 Database changes live in `supabase/migrations`. Plans are in [ROADMAP.md](ROADMAP.md).

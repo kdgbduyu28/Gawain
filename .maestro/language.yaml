@@ -1,0 +1,21 @@
+appId: com.gawain.app
+name: Switch to Filipino
+---
+- runFlow: common/start.yaml
+- tapOn:
+    id: tab-settings
+- scrollUntilVisible:
+    element: 'Filipino'
+    timeout: 40000
+- tapOn: 'Filipino'
+- assertVisible: 'Ngayon'
+- assertVisible: 'Pamilihan'
+- tapOn:
+    id: tab-chores
+- assertVisible: 'Magdagdag ng gawain'
+
+# The choice is saved.
+- launchApp
+- extendedWaitUntil:
+    visible: 'Pamilihan'
+    timeout: 60000

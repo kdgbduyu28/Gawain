@@ -372,9 +372,19 @@ export function makePlan(p: Profile, prices: PriceBook, opts: number | PlanConte
   slots.sort((a, b) => days.indexOf(a.day) - days.indexOf(b.day) || MEAL_ORDER.indexOf(a.meal) - MEAL_ORDER.indexOf(b.meal));
 
   fitBudget(slots, p, prices, pool, budget, dates);
-  if (p.leftovers !== false) chainLeftovers(slots, p, days, dates, recipes);
-  assignCooks(slots, p.cooks ?? []);
-  return { ...finish(slots, p, prices, seed, start, budget), pay };
+  trimToBudget(slots, p, prices, pool, budget, dates);
+  let week = slots;
+  if (p.leftovers !== false) {
+    // Cooking extra and changing tomorrow's dish moves the total, so check the budget again.
+    const chained = slots.map((s) => ({ ...s }));
+    chainLeftovers(chained, p, days, dates, recipes);
+    trimToBudget(chained, p, prices, pool, budget, dates);
+    const total = totalOf(chained, p, prices);
+    // Leftover dishes are a nicety: drop them if they are what breaks the budget.
+    if (total <= budget || total <= totalOf(slots, p, prices)) week = chained;
+  }
+  assignCooks(week, p.cooks ?? []);
+  return { ...finish(week, p, prices, seed, start, budget), pay };
 }
 
 /** The next date that is this weekday (today if it is). */
@@ -442,6 +452,62 @@ function unchain(slots: Slot[], key: string) {
   if (dst) delete dst.uses;
 }
 
+/** Whether `r` can take the place of the dish in this slot: right meal, Lent, and keeps long enough. */
+function canReplace(s: Slot, r: Recipe, p: Profile, dates: Record<number, number>): boolean {
+  if (!r.meals.includes(s.meal) || r.id === s.recipeId) return false;
+  if (p.lent && dates[s.day] !== undefined && meatless(dates[s.day]) && !fitsDiet(r, 'pescatarian')) return false;
+  if (s.linked.length && r.keeps < 2) return false;
+  if (s.baon && r.keeps < 1) return false;
+  return true;
+}
+
+/** Put a dish in a slot and in the leftover slots it covers. */
+function setDish(slots: Slot[], s: Slot, recipeId: string) {
+  s.recipeId = recipeId;
+  for (const k of s.linked) {
+    const left = slots.find((x) => x.key === k);
+    if (left) left.recipeId = recipeId;
+  }
+}
+
+const TRIM_SWAPS = 6;
+const TRIM_DISHES = 8;
+
+/**
+ * The last few pesos. `fitBudget` compares dishes by the share of each ingredient they
+ * use, but the bill counts whole packs and quarter kilos, so this measures swaps on the
+ * bill itself. That is slower, so it tries only the cheapest dishes for each slot.
+ * Slots tied together by a leftover dish are left alone.
+ */
+function trimToBudget(slots: Slot[], p: Profile, prices: PriceBook, pool: Recipe[], budget: number, dates: Record<number, number>) {
+  const have = new Set(p.have);
+  let total = totalOf(slots, p, prices);
+  if (total <= budget) return;
+  const cheapest = pool.map((r) => ({ r, cost: costOf(r, 1, prices, have) })).sort((a, b) => a.cost - b.cost);
+  for (let i = 0; i < TRIM_SWAPS && total > budget; i++) {
+    let bestSave = 0;
+    let swap: { slot: Slot; id: string } | null = null;
+    const usedIds = new Set(slots.map((s) => s.recipeId));
+    for (const s of slots) {
+      if (!s.cook || s.uses || s.feeds) continue;
+      const was = s.recipeId;
+      const repeat = costOf(RECIPE[was], s.portions, prices, have) * 0.25;
+      for (const { r } of cheapest.filter((c) => canReplace(s, c.r, p, dates)).slice(0, TRIM_DISHES)) {
+        s.recipeId = r.id;
+        const save = total - totalOf(slots, p, prices) - (usedIds.has(r.id) ? repeat : 0);
+        if (save > bestSave) {
+          bestSave = save;
+          swap = { slot: s, id: r.id };
+        }
+      }
+      s.recipeId = was;
+    }
+    if (!swap) break;
+    setDish(slots, swap.slot, swap.id);
+    total = totalOf(slots, p, prices);
+  }
+}
+
 /** Swap the dish that saves the most until the week fits the budget. */
 function fitBudget(slots: Slot[], p: Profile, prices: PriceBook, pool: Recipe[], budget = p.budget, dates: Record<number, number> = {}) {
   const have = new Set(p.have);
@@ -453,10 +519,7 @@ function fitBudget(slots: Slot[], p: Profile, prices: PriceBook, pool: Recipe[],
       if (!s.cook) continue;
       const cur = costOf(RECIPE[s.recipeId], s.portions, prices, have);
       for (const r of pool) {
-        if (!r.meals.includes(s.meal) || r.id === s.recipeId) continue;
-        if (p.lent && dates[s.day] !== undefined && meatless(dates[s.day]) && !fitsDiet(r, 'pescatarian')) continue;
-        if (s.linked.length && r.keeps < 2) continue;
-        if (s.baon && r.keeps < 1) continue;
+        if (!canReplace(s, r, p, dates)) continue;
         // Prefer variety: only repeat a dish if it saves a lot.
         const save = cur - costOf(r, s.portions, prices, have) - (usedIds.has(r.id) ? cur * 0.25 : 0);
         if (save > bestSave) {
@@ -466,11 +529,7 @@ function fitBudget(slots: Slot[], p: Profile, prices: PriceBook, pool: Recipe[],
       }
     }
     if (!swap) break;
-    swap.slot.recipeId = swap.r.id;
-    for (const k of swap.slot.linked) {
-      const left = slots.find((x) => x.key === k);
-      if (left) left.recipeId = swap.r.id;
-    }
+    setDish(slots, swap.slot, swap.r.id);
   }
 }
 

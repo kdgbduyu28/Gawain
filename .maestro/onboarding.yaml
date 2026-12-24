@@ -1,0 +1,30 @@
+appId: com.gawain.app
+name: First launch and onboarding
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: 'Chores that fit around your work day'
+    timeout: 60000
+# Only offered when the build has Supabase settings; this one must be device-only.
+- assertNotVisible: 'Already use Gawain.*'
+- tapOn: 'Vacuum · .*'
+- assertVisible: 'Start with 8 chores and 8 pantry items'
+# The last chip, so everything above it is clear of the button at the bottom.
+- scrollUntilVisible:
+    element: 'Bath soap'
+- tapOn: 'Milk'
+- tapOn: 'Start with 8 chores and 9 pantry items'
+
+- assertVisible: 'Good (morning|afternoon|evening)'
+- tapOn:
+    id: tab-groceries
+- tapOn: 'Pantry'
+- scrollUntilVisible:
+    element: 'Milk'
+
+# The welcome screen doesn't come back.
+- launchApp
+- extendedWaitUntil:
+    visible: 'Good (morning|afternoon|evening)'
+    timeout: 60000

@@ -1,0 +1,33 @@
+appId: com.gawain.app
+name: Add a shopping item and move it to the pantry
+---
+- runFlow: common/start.yaml
+- tapOn:
+    id: tab-groceries
+- assertVisible: 'The list is empty'
+- tapOn: 'Add an item.*'
+- inputText: 'Calamansi'
+- tapOn: 'Add to list'
+- assertVisible: 'One-off'
+# On Android this presses Back; tapping the tab again keeps us here if no keyboard was up.
+- hideKeyboard
+- tapOn:
+    id: tab-groceries
+
+# Typed items are one-offs until they're kept in the pantry.
+- tapOn: 'Calamansi'
+- scrollUntilVisible:
+    element: 'Keep in pantry'
+- tapOn:
+    text: 'Keep in pantry'
+    rightOf: 'Stays after you buy it.*'
+- assertVisible: 'One purchase lasts about.*'
+- tapOn: 'Save'
+- assertVisible: 'Pantry item'
+
+- tapOn: 'Bought Calamansi'
+- assertVisible: 'The list is empty'
+- tapOn: 'Pantry'
+- scrollUntilVisible:
+    element: 'Bought today'
+- assertVisible: 'Calamansi'

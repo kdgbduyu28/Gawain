@@ -1,8 +1,9 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Text } from 'react-native';
-import { Button, Card, Chip, Chips, Field, Note, Screen, Section, back, confirm } from '../components/bits';
+import { Button, Card, Chip, Chips, Field, Note, FormScreen, Section, Status, back, confirm } from '../components/bits';
 import { TIMER_PRESETS } from '../data/starters';
+import { useDirty, useHydrated } from '../lib/hooks';
 import { KEY_RE, Trigger, keyFrom } from '../lib/smarthome';
 import { useHome } from '../store/useHome';
 import { C } from '../theme';
@@ -13,6 +14,11 @@ const APPLIANCE_ICON = 'flash-outline';
 
 export default function TriggerScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
+  // Opened from an address or a reload, it starts over once what's saved has loaded.
+  return <TriggerForm key={String(useHydrated())} id={id} />;
+}
+
+function TriggerForm({ id }: { id?: string }) {
   const trigger = useHome((s) => s.triggers.find((t) => t.id === id));
   const triggers = useHome((s) => s.triggers);
   const chores = useHome((s) => s.chores);
@@ -32,6 +38,7 @@ export default function TriggerScreen() {
     if (!keyTouched) setKey(keyFrom(n));
   };
 
+  const dirty = useDirty(kind, name, key, choreId, minutes);
   const taken = triggers.some((t) => t.key === key && t.id !== trigger?.id);
   const mins = parseInt(minutes, 10) || 0;
   const valid = name.trim().length > 0 && KEY_RE.test(key) && !taken && (kind === 'chore' ? !!choreId : mins > 0);
@@ -51,9 +58,9 @@ export default function TriggerScreen() {
   };
 
   return (
-    <Screen stack title={t(trigger ? 'Edit trigger' : 'New trigger')} right={<Button small label={t('Save')} onPress={save} disabled={!valid} />}>
+    <FormScreen dirty={dirty} title={t(trigger ? 'Edit trigger' : 'New trigger')} right={<Button small label={t('Save')} onPress={save} disabled={!valid} />}>
       <Section title={t('What it does')}>
-        <Chips>
+        <Chips one={t('What it does')}>
           <Chip
             icon={BUTTON_ICON}
             label={t('Marks a chore done')}
@@ -83,7 +90,7 @@ export default function TriggerScreen() {
       {kind === 'chore' ? (
         <Section title={t('Which chore')}>
           {chores.length ? (
-            <Chips>
+            <Chips one={t('Which chore')}>
               {chores.map((c) => (
                 <Chip
                   key={c.id}
@@ -102,7 +109,7 @@ export default function TriggerScreen() {
         </Section>
       ) : (
         <Section title={t('Which appliance')}>
-          <Chips>
+          <Chips one={t('Which appliance')}>
             {TIMER_PRESETS.map((p) => (
               <Chip
                 key={p.label}
@@ -145,9 +152,11 @@ export default function TriggerScreen() {
         autoCorrect={false}
         placeholder={t('e.g. washer')}
       />
-      <Text style={{ color: taken ? C.dangerText : C.muted, fontSize: 13, marginTop: 6 }}>
-        {t(taken ? 'Another trigger already uses this name.' : trigger ? 'Changing it means changing it in your hub too.' : 'Lowercase letters, numbers, - and _.')}
-      </Text>
+      <Status>
+        <Text style={{ color: taken ? C.dangerText : C.muted, fontSize: 13, marginTop: 6 }}>
+          {t(taken ? 'Another trigger already uses this name.' : trigger ? 'Changing it means changing it in your hub too.' : 'Lowercase letters, numbers, - and _.')}
+        </Text>
+      </Status>
 
       {trigger && (
         <Section>
@@ -165,6 +174,6 @@ export default function TriggerScreen() {
           </Card>
         </Section>
       )}
-    </Screen>
+    </FormScreen>
   );
 }

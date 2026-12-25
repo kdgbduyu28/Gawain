@@ -35,12 +35,12 @@ jobs:
       # Changing only a flow reuses the last APK.
       - name: APK from an earlier run
         id: apk
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: gawain-e2e.apk
           key: e2e-apk-${{ hashFiles('src/**', 'assets/**', 'app.json', 'package.json', 'package-lock.json', '.nvmrc', '.github/workflows/android-e2e.yml') }}
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         if: steps.apk.outputs.cache-hit != 'true'
         with:
           node-version-file: .nvmrc

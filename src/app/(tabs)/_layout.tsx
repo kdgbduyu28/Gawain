@@ -12,7 +12,7 @@ type IconName = keyof typeof Ionicons.glyphMap;
 
 function icon(active: IconName, inactive: IconName) {
   function TabIcon({ color, focused, size }: { color: ColorValue; focused: boolean; size: number }) {
-    return <Ionicons name={focused ? active : inactive} color={color} size={size} />;
+    return <Ionicons name={focused ? active : inactive} color={color} size={size} aria-hidden />;
   }
   return TabIcon;
 }

@@ -78,6 +78,11 @@ export function FormScreen({ dirty, ...props }: Omit<ScreenProps, 'stack' | 'pag
   );
 }
 
+/** The browser tab's name, which screen readers say first. */
+function nameTab(title: string) {
+  if (Platform.OS === 'web') document.title = title === 'Gawain' ? title : `${title} · Gawain`;
+}
+
 function Page({ title, subtitle, right, stack, children, footer, page = 0, titleRef }: PageProps & { stack?: boolean }) {
   const insets = useSafeAreaInsets();
   const scroll = useRef<ScrollView>(null);
@@ -90,7 +95,7 @@ function Page({ title, subtitle, right, stack, children, footer, page = 0, title
   }, [page, titleRef]);
   useFocusEffect(
     useCallback(() => {
-      if (Platform.OS === 'web') document.title = title === 'Gawain' ? title : `${title} · Gawain`;
+      nameTab(title);
     }, [title]),
   );
   return (

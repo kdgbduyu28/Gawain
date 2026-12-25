@@ -45,7 +45,9 @@ function toggle<T>(list: T[], x: T): T[] {
 
 export default function MealSetup() {
   // After a reload it starts over once the saved answers have loaded, so they aren't replaced by the defaults.
-  return <SetupForm key={String(useHydrated(useMeals))} />;
+  const home = useHydrated();
+  const meals = useHydrated(useMeals);
+  return <SetupForm key={String(home && meals)} />;
 }
 
 function SetupForm() {

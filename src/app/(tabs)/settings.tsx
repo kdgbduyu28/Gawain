@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Linking, Text, View } from 'react-native';
-import { Button, Card, Chip, Chips, Label, LinkRow, Note, Screen, Section, TimeField, ToggleRow } from '../../components/bits';
+import { Button, Card, Chip, Chips, Label, LinkRow, Note, Screen, Section, Status, TimeField, ToggleRow } from '../../components/bits';
 import { CALENDAR_SUPPORTED, calendarAccess } from '../../lib/calendar';
 import { LOCATION_SUPPORTED } from '../../lib/places';
 import { useSync } from '../../lib/sync/engine';
@@ -166,13 +166,13 @@ export default function Settings() {
 
       <Section title={tr('Appearance')}>
         <Label>{tr('Theme')}</Label>
-        <Chips>
+        <Chips one={tr('Theme')}>
           {(['system', 'light', 'dark'] as const).map((t) => (
             <Chip key={t} label={tr(t === 'system' ? 'Match phone' : t[0].toUpperCase() + t.slice(1))} active={settings.theme === t} onPress={() => setSettings({ theme: t })} />
           ))}
         </Chips>
         <Label>{tr('Language')}</Label>
-        <Chips>
+        <Chips one={tr('Language')}>
           {LANGS.map((l) => (
             <Chip key={l.id} label={l.label} active={settings.lang === l.id} onPress={() => setSettings({ lang: l.id })} />
           ))}
@@ -268,7 +268,7 @@ function WebAppSection() {
               .catch((e: Error) => setMsg(e.message))
           }
         />
-        {msg && <Text style={{ color: C.muted, fontSize: 13, marginTop: 10 }}>{msg}</Text>}
+        <Status>{msg && <Text style={{ color: C.muted, fontSize: 13, marginTop: 10 }}>{msg}</Text>}</Status>
       </Card>
     </Section>
   );

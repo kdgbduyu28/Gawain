@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
-import { Button, Card, Field, Note, Screen, Section, confirm } from '../components/bits';
+import { Button, Card, Field, Note, Screen, Section, Status, confirm } from '../components/bits';
 import { chooseFirstSync, signOut, syncNow, useSync } from '../lib/sync/engine';
 import { supabase } from '../lib/supabase';
 import { fmtTime } from '../lib/time';
@@ -143,6 +143,7 @@ function SignIn() {
         ) : (
           <>
             <Field
+              accessibilityLabel={t('Email')}
               placeholder="you@example.com"
               value={email}
               onChangeText={setEmail}
@@ -156,7 +157,7 @@ function SignIn() {
             </View>
           </>
         )}
-        {error && <Text style={styles.error}>{error}</Text>}
+        <Status>{error && <Text style={styles.error}>{error}</Text>}</Status>
       </Section>
     </>
   );
@@ -178,7 +179,9 @@ function SignedIn() {
     <Section title={t('Signed in')}>
       <Card>
         <Text style={styles.title}>{email}</Text>
-        <Text style={styles.body}>{line}</Text>
+        <Status>
+          <Text style={styles.body}>{line}</Text>
+        </Status>
         {status === 'error' && error && <Text style={styles.error}>{error}</Text>}
         <View style={styles.row}>
           <Button small kind="soft" icon="sync-outline" label={t('Sync now')} onPress={() => syncNow()} disabled={status === 'syncing'} />

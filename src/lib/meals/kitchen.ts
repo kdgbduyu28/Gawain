@@ -7,23 +7,30 @@ import { INGREDIENT, Ingredient } from './ingredients';
  */
 export type Stock = Record<string, { qty: number; at: number }>;
 
-/** Read an amount back from a shopping-list note: "1.2 kg", "605 g", "2 × 155 g can", "6 piraso", "¼ kilo". */
+const FRAC: Record<string, number> = { '¼': 0.25, '½': 0.5, '¾': 0.75 };
+const CONTAINER = /^(packs?|pakete|bundles?|tali|cans?|lata|tins?|bottles?|bote|bags?|supot|sachets?|trays?|box|boxes|jars?|cartons?|sacks?|sako)\b/;
+
+/**
+ * Read an amount back from a grocery note, whether the meal plan wrote it ("1.2 kg",
+ * "2 × 155 g can", "6 piraso", "¼ kilo") or a person did ("2 packs", "1/2 kilo", "1 dozen").
+ */
 export function parseBuy(note: string, ing: Ingredient): number {
-  const t = note.trim().toLowerCase();
-  const packs = /^(\d+)\s*[×x]\s*/.exec(t);
-  if (packs) return Number(packs[1]) * ing.pack;
-  const frac: Record<string, number> = { '¼': 0.25, '½': 0.5, '¾': 0.75 };
-  const kilo = /^(\d+)?\s*([¼½¾])?\s*kilo/.exec(t);
-  if (kilo && (kilo[1] || kilo[2])) return (Number(kilo[1] ?? 0) + (frac[kilo[2] ?? ''] ?? 0)) * 1000;
-  const m = /^([\d.,]+)\s*(kg|g|ml|l|pcs?|piraso|tali)?\b/.exec(t);
-  if (m) {
-    const n = Number(m[1].replace(',', ''));
-    const u = m[2] ?? '';
-    if (u === 'kg' || u === 'l') return n * 1000;
-    if (u === 'tali') return n * ing.pack;
-    return n;
+  const text = note.trim().toLowerCase();
+  const m = /^(?:(\d+)\s+)?(\d+)\s*\/\s*(\d+)|^(\d[\d.,]*)?\s*([¼½¾])?/.exec(text)!;
+  const n = m[3] ? Number(m[1] ?? 0) + Number(m[2]) / Number(m[3]) : Number((m[4] ?? '0').replace(/,/g, '')) + (FRAC[m[5] ?? ''] ?? 0);
+  if (!Number.isFinite(n) || n <= 0) return ing.pack;
+  const unit = text.slice(m[0].length).trim();
+  if (/^[×x]/.test(unit) || CONTAINER.test(unit)) return n * ing.pack;
+  if (ing.unit === 'pc') {
+    if (/^(dozen|dosena|doz)\b/.test(unit)) return n * 12;
+    return /^(k?g|kilos?|m?l)\b/.test(unit) ? ing.pack : n;
   }
-  return ing.pack;
+  if (/^(kgs?|kilos?|l|liters?|litro)\b/.test(unit)) return n * 1000;
+  if (/^(g|grams?|gramo|ml)\b/.test(unit)) return n;
+  // Counted in pieces, but cooked by weight ("3 pcs" of onions): call it one pack.
+  if (/^(pcs?|pieces?|piraso)\b/.test(unit)) return ing.pack;
+  // A bare number: "2" is two packs, "500" is grams.
+  return n < 20 ? n * ing.pack : n;
 }
 
 export function addStock(stock: Stock, id: string, qty: number, at: number): Stock {
@@ -75,4 +82,15 @@ export function inKitchen(stock: Stock, now: number): string[] {
 export function prune(stock: Stock, now: number): Stock {
   const left = daysLeft(stock, now);
   return Object.fromEntries(Object.entries(stock).filter(([id]) => left[id] >= 0));
+}
+
+/** Undo one change: ingredients that differ between `before` and `after` go back, the rest stay as they are now. */
+export function putBack(stock: Stock, before: Stock, after: Stock): Stock {
+  const next = { ...stock };
+  for (const id of new Set([...Object.keys(before), ...Object.keys(after)])) {
+    if (before[id] === after[id]) continue;
+    if (before[id]) next[id] = before[id];
+    else delete next[id];
+  }
+  return next;
 }

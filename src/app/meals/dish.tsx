@@ -2,13 +2,14 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 import { Button, Card, Icon, Screen, Section } from '../../components/bits';
 import { NutritionCard } from '../../components/NutritionCard';
+import { choice } from '../../lib/a11y';
 import { slotPortion } from '../../lib/meals/nutrition';
 import { cookChore, prepChore, stepMinutes } from '../../lib/meals/cooking';
 import { INGREDIENT } from '../../lib/meals/ingredients';
 import { MEAL_LABEL, peso } from '../../lib/meals/labels';
 import { ratesOf } from '../../components/MealExtras';
 import { energyOf, pesos } from '../../lib/meals/energy';
-import { alternatives, costOf, linesFor, portions, sidesFor, slotCost } from '../../lib/meals/planner';
+import { alternatives, costOf, linesFor, portions, sidesFor, slotCost, stillHave } from '../../lib/meals/planner';
 import { startBy } from '../../lib/meals/timing';
 import { priceBook } from '../../lib/meals/prices';
 import { RECIPE } from '../../lib/meals/recipes';
@@ -35,7 +36,7 @@ export default function Dish() {
   const linked = useMeals((s) => s.chores);
   const cookedKeys = useMeals((s) => s.cooked);
   const chores = useHome((s) => s.chores);
-  const { swap, toggleSide, linkChore, markCooked } = useMeals.getState();
+  const { swap, toggleSide, linkChore, markCooked, haveNow } = useMeals.getState();
   const startTimer = useHome((s) => s.startTimer);
   const schedulePlug = useHome((s) => s.schedulePlug);
   const ricePlug = useHome((s) => s.settings.announce.ricePlug);
@@ -51,7 +52,7 @@ export default function Dish() {
   if (!recipe || !profile) return <Screen stack title={t('Dish')}>{null}</Screen>;
 
   const book = stored ?? priceBook(null, profile.shop);
-  const have = new Set(profile.have);
+  const have = new Set(slot ? stillHave(plan!, haveNow()) : haveNow());
   const n = cookSlot?.portions ?? portions(profile);
   const lines = linesFor(recipe, n);
   const cost = cookSlot ? slotCost({ ...cookSlot, sides: [] }, book, have) : costOf(recipe, n, book, have);
@@ -64,7 +65,7 @@ export default function Dish() {
   const riceSet = !!ricePlug && timers.some((x) => x.plug === ricePlug && x.label === riceLabel);
   const date = cookSlot && plan ? slotDate(plan, cookSlot.day) : now;
   const sides = sidesFor(profile, recipe);
-  const alts = cookSlot ? alternatives(profile, book, cookSlot.meal, recipe.id, 5, { portions: n, keeps: cookSlot.linked.length > 0 || !!cookSlot.baon }) : [];
+  const alts = cookSlot ? alternatives({ ...profile, have: [...have] }, book, cookSlot.meal, recipe.id, 5, { portions: n, keeps: cookSlot.linked.length > 0 || !!cookSlot.baon }) : [];
   const isCooked = !!cookSlot && cookedKeys.includes(cookSlot.key);
   const choreId = cookSlot ? linked[cookSlot.key] : undefined;
   const inChores = !!choreId && chores.some((c) => c.id === choreId);
@@ -209,7 +210,7 @@ export default function Dish() {
           {sides.map((side) => {
             const on = !!slot?.sides.includes(side.id);
             return (
-              <Pressable key={side.id} accessibilityRole="checkbox" accessibilityState={{ checked: on, disabled: !cookSlot }} onPress={() => cookSlot && toggleSide(cookSlot.key, side.id)} disabled={!cookSlot} style={[styles.alt, on && styles.altOn]}>
+              <Pressable key={side.id} {...choice('checkbox', on)} onPress={() => cookSlot && toggleSide(cookSlot.key, side.id)} disabled={!cookSlot} style={[styles.alt, on && styles.altOn]}>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.altName}>{side.name}</Text>
                   <Text style={styles.meta}>

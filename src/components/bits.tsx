@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
-import { ReactNode, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { ComponentRef, ReactNode, RefObject, createContext, use, useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, StyleProp, Switch, Text, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { choice, focusTitle, heading, useDialogFocus, useScreenFocus } from '../lib/a11y';
 import { Clock, fmtClock, parseClock, weekdayName } from '../lib/time';
 import { C, MAX_WIDTH, R, themed } from '../theme';
 import { t } from '../i18n';
@@ -30,23 +31,73 @@ export function back() {
   else router.replace('/');
 }
 
-/** A scrolling page with a big title (tabs) or a back-arrow header (stack screens). */
-export function Screen({
-  title,
-  subtitle,
-  right,
-  stack,
-  children,
-  footer,
-}: {
+type ScreenProps = {
   title: string;
   subtitle?: string;
   right?: ReactNode;
   stack?: boolean;
   children: ReactNode;
   footer?: ReactNode;
-}) {
+  /** Which page of a multi-page screen this is. A new one starts at the top, with its title read out. */
+  page?: number;
+};
+
+type TitleRef = ComponentRef<typeof Text>;
+
+/** A scrolling page with a big title (tabs) or a back-arrow header (stack screens). */
+export function Screen({ stack, ...props }: ScreenProps) {
+  const title = useRef<TitleRef>(null);
+  return stack ? <StackScreen {...props} titleRef={title} /> : <Page {...props} titleRef={title} />;
+}
+
+type PageProps = Omit<ScreenProps, 'stack'> & { titleRef: RefObject<TitleRef | null> };
+
+function StackScreen(props: PageProps) {
+  useScreenFocus(props.titleRef);
+  return <Page {...props} stack />;
+}
+
+/**
+ * A form that opens over the app. On the web, Tab stays in it and Escape closes it, but only
+ * while nothing has been changed (`dirty`), so a stray Escape never loses what was typed.
+ */
+export function FormScreen({ dirty, ...props }: Omit<ScreenProps, 'stack' | 'page'> & { dirty: boolean }) {
+  const root = useRef<View>(null);
+  const title = useRef<TitleRef>(null);
+  useDialogFocus(
+    root,
+    () => {
+      if (!dirty) back();
+    },
+    { backButton: false },
+  );
+  return (
+    <View ref={root} role="dialog" aria-modal accessibilityLabel={props.title} tabIndex={-1} style={{ flex: 1, outlineWidth: 0 }}>
+      <Page {...props} titleRef={title} stack />
+    </View>
+  );
+}
+
+/** The browser tab's name, which screen readers say first. */
+function nameTab(title: string) {
+  if (Platform.OS === 'web') document.title = title === 'Gawain' ? title : `${title} · Gawain`;
+}
+
+function Page({ title, subtitle, right, stack, children, footer, page = 0, titleRef }: PageProps & { stack?: boolean }) {
   const insets = useSafeAreaInsets();
+  const scroll = useRef<ScrollView>(null);
+  const shown = useRef(page);
+  useEffect(() => {
+    if (shown.current === page) return;
+    shown.current = page;
+    scroll.current?.scrollTo({ y: 0, animated: false });
+    focusTitle(titleRef);
+  }, [page, titleRef]);
+  useFocusEffect(
+    useCallback(() => {
+      nameTab(title);
+    }, [title]),
+  );
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <View style={[styles.header, { paddingTop: insets.top + (stack ? 4 : 12) }]}>
@@ -57,7 +108,7 @@ export function Screen({
             </Pressable>
           )}
           <View style={{ flex: 1 }}>
-            <Text style={stack ? styles.stackTitle : styles.title} numberOfLines={1}>
+            <Text ref={titleRef} {...heading(1)} style={stack ? styles.stackTitle : styles.title} numberOfLines={1}>
               {title}
             </Text>
             {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
@@ -65,7 +116,7 @@ export function Screen({
           {right}
         </View>
       </View>
-      <ScrollView contentContainerStyle={{ paddingBottom: 96 + insets.bottom }} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scroll} contentContainerStyle={{ paddingBottom: 96 + insets.bottom }} keyboardShouldPersistTaps="handled">
         <View style={styles.wrap}>{children}</View>
       </ScrollView>
       {footer}
@@ -78,7 +129,13 @@ export function Section({ title, right, children }: { title?: string; right?: Re
     <View style={{ marginTop: 18 }}>
       {(title || right) && (
         <View style={styles.sectionHead}>
-          <Text style={styles.sectionTitle}>{title}</Text>
+          {title ? (
+            <Text {...heading(2)} style={styles.sectionTitle}>
+              {title}
+            </Text>
+          ) : (
+            <View />
+          )}
           {right}
         </View>
       )}
@@ -144,12 +201,21 @@ export function DayPicker({ value, onChange }: { value: number[]; onChange: (d: 
   );
 }
 
-export function Chip({ label, active, onPress, icon }: { label: string; active?: boolean; onPress: () => void; icon?: string }) {
+/** Set inside `<Chips one>`: only one of its chips can be on. */
+const PickOne = createContext(false);
+
+/**
+ * A pill button. With `active` it's an option that can be on or off; without, or with `action`
+ * (its spoken name, when the label alone doesn't say what happens), it just does something.
+ */
+export function Chip({ label, active, onPress, icon, action }: { label: string; active?: boolean; onPress: () => void; icon?: string; action?: string }) {
+  const one = use(PickOne);
+  const option = active !== undefined && !action;
   return (
     <Pressable
       onPress={onPress}
-      accessibilityRole="button"
-      accessibilityState={{ selected: !!active }}
+      {...(option ? choice(one ? 'radio' : 'checkbox', !!active) : { accessibilityRole: 'button' as const })}
+      accessibilityLabel={action}
       style={[styles.chip, active && { backgroundColor: C.primary, borderColor: C.primary }]}
     >
       {icon && <Icon name={icon} size={15} color={active ? C.onColor : C.muted} />}
@@ -158,8 +224,15 @@ export function Chip({ label, active, onPress, icon }: { label: string; active?:
   );
 }
 
-export function Chips({ children }: { children: ReactNode }) {
-  return <View style={styles.chips}>{children}</View>;
+/** A row of chips. `one` names the choice they make up when only one can be on. */
+export function Chips({ one, children }: { one?: string; children: ReactNode }) {
+  return (
+    <PickOne.Provider value={!!one}>
+      <View accessibilityRole={one ? 'radiogroup' : undefined} accessibilityLabel={one} style={styles.chips}>
+        {children}
+      </View>
+    </PickOne.Provider>
+  );
 }
 
 /** A round check button: tap to mark something done. */
@@ -179,7 +252,7 @@ export function Field({ label, ...props }: { label?: string } & TextInputProps) 
   return (
     <View style={{ marginTop: 14 }}>
       {label && <Label>{label}</Label>}
-      <TextInput placeholderTextColor={C.muted} {...props} style={[styles.input, props.style]} />
+      <TextInput placeholderTextColor={C.muted} accessibilityLabel={label} {...props} style={[styles.input, props.style]} />
     </View>
   );
 }
@@ -202,7 +275,7 @@ export function TimeField({ label, value, onChange }: { label: string; value: Cl
   return (
     <View style={{ flex: 1 }}>
       <Label>{label}</Label>
-      <TextInput value={text} onChangeText={setText} onBlur={commit} onSubmitEditing={commit} style={styles.input} placeholderTextColor={C.muted} />
+      <TextInput accessibilityLabel={label} value={text} onChangeText={setText} onBlur={commit} onSubmitEditing={commit} style={styles.input} placeholderTextColor={C.muted} />
     </View>
   );
 }
@@ -236,7 +309,9 @@ export function Empty({ icon, title, body, children }: { icon: string; title: st
   return (
     <View style={styles.empty}>
       <Icon name={icon} size={36} color={C.muted} />
-      <Text style={styles.emptyTitle}>{title}</Text>
+      <Text {...heading(2)} style={styles.emptyTitle}>
+        {title}
+      </Text>
       {body ? <Text style={styles.emptyBody}>{body}</Text> : null}
       {children}
     </View>
@@ -248,6 +323,18 @@ export function Note({ icon = 'information-circle-outline', children }: { icon?:
     <View style={styles.note}>
       <Icon name={icon} size={18} color={C.warnText} />
       <Text style={styles.noteText}>{children}</Text>
+    </View>
+  );
+}
+
+/**
+ * Wraps a message that shows up after you do something, so screen readers say it. Keep it
+ * on the page while it's empty: they only announce changes inside a region they already know.
+ */
+export function Status({ children, style }: { children?: ReactNode; style?: StyleProp<ViewStyle> }) {
+  return (
+    <View role="status" aria-live="polite" style={style}>
+      {children}
     </View>
   );
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import { Button, Card, Chip, Chips, Field, Label, Note, Screen, Section, ToggleRow } from '../components/bits';
+import { Button, Card, Chip, Chips, Field, Label, Note, Screen, Section, Status, ToggleRow } from '../components/bits';
 import { Announce, HaEntity, findEntities, haBase, ready, speak } from '../lib/announce';
 import { fmtClock } from '../lib/time';
 import { IS_WEB } from '../lib/web';
@@ -104,7 +104,7 @@ export default function SpeakerScreen() {
           {found?.speakers.length ? (
             <>
               <Label>{t('Speaker')}</Label>
-              <Chips>
+              <Chips one={t('Speaker')}>
                 {found.speakers.map((e) => (
                   <Chip key={e.id} icon="volume-high-outline" label={e.name} active={a.speaker === e.id} onPress={() => set({ speaker: e.id })} />
                 ))}
@@ -116,7 +116,7 @@ export default function SpeakerScreen() {
           {found?.voices.length ? (
             <View style={{ marginTop: 14 }}>
               <Label>{t('Voice')}</Label>
-              <Chips>
+              <Chips one={t('Voice')}>
                 {found.voices.map((e) => (
                   <Chip key={e.id} icon="chatbubble-ellipses-outline" label={e.name} active={a.tts === e.id} onPress={() => set({ tts: e.id })} />
                 ))}
@@ -131,14 +131,14 @@ export default function SpeakerScreen() {
           <View style={{ marginTop: 18 }}>
             <Label>{t('Rice cooker plug (optional)')}</Label>
             {found?.switches.length ? (
-              <Chips>
+              <Chips one={t('Rice cooker plug (optional)')}>
                 <Chip label={t('None')} active={!a.ricePlug} onPress={() => set({ ricePlug: '' })} />
                 {found.switches.map((e) => (
                   <Chip key={e.id} icon="power-outline" label={e.name} active={a.ricePlug === e.id} onPress={() => set({ ricePlug: e.id })} />
                 ))}
               </Chips>
             ) : (
-              <Field value={a.ricePlug} onChangeText={(ricePlug) => set({ ricePlug: ricePlug.trim() })} placeholder="switch.rice_cooker" autoCapitalize="none" />
+              <Field accessibilityLabel={t('Rice cooker plug (optional)')} value={a.ricePlug} onChangeText={(ricePlug) => set({ ricePlug: ricePlug.trim() })} placeholder="switch.rice_cooker" autoCapitalize="none" />
             )}
             <Text style={styles.hint}>
               {t('A smart plug the rice cooker is plugged into, with the switch already down. Meal plans can then switch it on at the right time before a meal, while Gawain is open.')}
@@ -147,11 +147,13 @@ export default function SpeakerScreen() {
         </Section>
       )}
 
-      {msg && (
-        <Section>
-          <Note>{msg}</Note>
-        </Section>
-      )}
+      <Status>
+        {msg && (
+          <Section>
+            <Note>{msg}</Note>
+          </Section>
+        )}
+      </Status>
 
       <Section title={t('Good to know')}>
         <Card>

@@ -64,5 +64,11 @@ describe('laundry weather', () => {
     // And it's part of the notification plan.
     const planned = plan({ chores: [out], items: [], timers: [], busy: [], schedule: SCHED, digest: null, gapNudges: false, rain }, NOW);
     expect(planned.map((p) => p.id)).toEqual([a.id]);
+    // Once it has gone off (2:30 PM), it isn't planned again, though the app still shows it.
+    const later = new Date(2026, 10, 2, 14, 40).getTime();
+    expect(plan({ chores: [out], items: [], timers: [], busy: [], schedule: SCHED, digest: null, gapNudges: false, rain }, later)).toEqual([]);
+    expect(rainAlerts([out], rain, later)).toHaveLength(1);
+    // Hung out with rain minutes away: one reminder, a minute after.
+    expect(rainAlerts([laundry({ lastDone: later })], rain, later)[0].at).toBe(later + MIN);
   });
 });

@@ -33,14 +33,14 @@ export default function ScheduleScreen() {
 
       <Section title={t('Chores during work')}>
         <Label>{t('Only suggest chores up to')}</Label>
-        <Chips>
+        <Chips one={t('Only suggest chores up to')}>
           {[5, 10, 15, 20, 30].map((m) => (
             <Chip key={m} label={`${m} min`} active={schedule.maxWorkChore === m} onPress={() => setSchedule({ maxWorkChore: m })} />
           ))}
         </Chips>
         <View style={{ height: 12 }} />
         <Label>{t('Keep free before a meeting')}</Label>
-        <Chips>
+        <Chips one={t('Keep free before a meeting')}>
           {[0, 5, 10, 15].map((m) => (
             <Chip key={m} label={m ? `${m} min` : t('None')} active={schedule.buffer === m} onPress={() => setSchedule({ buffer: m })} />
           ))}
@@ -62,17 +62,26 @@ export default function ScheduleScreen() {
         )}
         <View style={{ height: 12 }} />
         {blocks.map((b) => (
-          <Pressable accessibilityRole="button" key={b.id} onPress={() => setDraft(b)} style={styles.block}>
-            <View style={{ flex: 1 }}>
+          <View key={b.id} style={styles.block}>
+            <Pressable accessibilityRole="button" onPress={() => setDraft(b)} style={{ flex: 1, padding: 12 }}>
               <Text style={styles.blockTitle}>{b.title}</Text>
               <Text style={styles.blockMeta}>
                 {WEEK.filter((d) => b.days.includes(d)).map(weekdayName).join(', ')} · {fmtClock(b.start)}–{fmtClock(b.end)}
               </Text>
-            </View>
-            <Pressable accessibilityRole="button" onPress={() => removeBlock(b.id)} hitSlop={10} accessibilityLabel={t('Delete {name}', { name: b.title })}>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                removeBlock(b.id);
+                // Saving the form would bring it back.
+                if (draft.id === b.id) setDraft(EMPTY);
+              }}
+              hitSlop={10}
+              accessibilityLabel={t('Delete {name}', { name: b.title })}
+            >
               <Icon name="trash-outline" size={20} color={C.muted} />
             </Pressable>
-          </Pressable>
+          </View>
         ))}
         <Card>
           <Text style={styles.blockTitle}>{t(draft.id ? 'Edit meeting' : 'Add a meeting')}</Text>
@@ -112,7 +121,7 @@ const styles = themed(() => ({
     borderWidth: 1,
     borderColor: C.line,
     borderRadius: R.lg,
-    padding: 12,
+    paddingRight: 12,
     marginBottom: 8,
   },
   blockTitle: { fontSize: 16, fontWeight: '600', color: C.text },

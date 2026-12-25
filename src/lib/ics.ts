@@ -170,8 +170,11 @@ function occurrences(e: VEvent, to: number): number[] {
   const tz = e.start.tz === 'UTC' ? 'UTC' : e.start.tz;
   const at = (y: number, m: number, d: number) => toUtc({ ...w, y, m, d }, tz);
   const interval = Math.max(1, parseInt(r.INTERVAL ?? '1', 10) || 1);
-  const until = r.UNTIL ? (parseWhen({ value: r.UNTIL, params: {} })?.utc ?? Infinity) : Infinity;
+  const last = r.UNTIL ? parseWhen({ value: r.UNTIL, params: {} }) : null;
+  // A date without a time (UNTIL=20261231) includes that whole day.
+  const until = !last ? Infinity : last.date ? toUtc({ ...last.wall!, h: 23, mi: 59, s: 59 }, tz) : last.utc;
   const count = r.COUNT ? parseInt(r.COUNT, 10) : Infinity;
+  const numbers = (s: string | undefined) => (s ? s.split(',').map(Number).filter((n) => Number.isInteger(n) && n !== 0) : []);
   const byday = r.BYDAY ? r.BYDAY.split(',').map((s) => /^([+-]?\d+)?([A-Z]{2})$/.exec(s)).filter(Boolean) as RegExpExecArray[] : [];
 
   const out: number[] = [];
@@ -213,7 +216,9 @@ function occurrences(e: VEvent, to: number): number[] {
       const y = w.y + Math.floor((w.m - 1 + i * interval) / 12);
       const m = ((w.m - 1 + i * interval) % 12) + 1;
       const dim = new Date(Date.UTC(y, m, 0)).getUTCDate();
-      const dates: number[] = [];
+      let dates: number[] = [];
+      // -1 is the month's last day.
+      const monthDays = numbers(r.BYMONTHDAY).map((d) => (d < 0 ? dim + 1 + d : d));
       if (byday.length) {
         for (const b of byday) {
           const wd = DAYS.indexOf(b[2]);
@@ -224,9 +229,16 @@ function occurrences(e: VEvent, to: number): number[] {
           else if (n < 0 && all[all.length + n]) dates.push(all[all.length + n]);
           else if (!n) dates.push(...all);
         }
-      } else if (w.d <= dim) dates.push(w.d);
+        // "Friday the 13th": both have to match.
+        if (monthDays.length) dates = dates.filter((d) => monthDays.includes(d));
+      } else if (monthDays.length) dates = monthDays.filter((d) => d >= 1 && d <= dim);
+      else if (w.d <= dim) dates.push(w.d);
+      dates = [...new Set(dates)].sort((a, b) => a - b);
+      // Outlook writes "second Tuesday" as BYDAY=TU;BYSETPOS=2, and "last weekday" as MO..FR with -1.
+      const pick = numbers(r.BYSETPOS);
+      if (pick.length) dates = dates.filter((_, k) => pick.includes(k + 1) || pick.includes(k - dates.length));
       let go = true;
-      for (const d of dates.sort((a, b) => a - b)) if (!(go = push(at(y, m, d)))) break;
+      for (const d of dates) if (!(go = push(at(y, m, d)))) break;
       if (!go) break;
     }
   } else if (r.FREQ === 'YEARLY') {

@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Text } from 'react-native';
-import { Button, Card, Chip, Chips, Field, Screen, Section, back } from '../components/bits';
+import { Button, Card, Chip, Chips, Field, FormScreen, Section, back } from '../components/bits';
 import { TIMER_PRESETS } from '../data/starters';
 import { remindAt } from '../lib/gaps';
-import { useNow } from '../lib/hooks';
+import { useDirty, useNow } from '../lib/hooks';
 import { MIN, fmtTime } from '../lib/time';
 import { allBusy, useHome } from '../store/useHome';
 import { C } from '../theme';
@@ -18,14 +18,15 @@ export default function TimerScreen() {
   const [label, setLabel] = useState(t(preset.label));
   const [minutes, setMinutes] = useState(String(preset.minutes));
 
+  const dirty = useDirty(preset.label, label, minutes);
   const mins = parseInt(minutes, 10) || 0;
   const busy = useMemo(() => allBusy({ calendarBusy, blocks }, now, 2), [calendarBusy, blocks, now]);
   const r = remindAt(now + mins * MIN, busy);
 
   return (
-    <Screen stack title={t('Start a timer')}>
+    <FormScreen dirty={dirty} title={t('Start a timer')}>
       <Section title={t("What's running")}>
-        <Chips>
+        <Chips one={t("What's running")}>
           {TIMER_PRESETS.map((p) => (
             <Chip
               key={p.label}
@@ -66,6 +67,6 @@ export default function TimerScreen() {
           }}
         />
       </Section>
-    </Screen>
+    </FormScreen>
   );
 }

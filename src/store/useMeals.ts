@@ -1,12 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { onAppEvent } from '../lib/events';
+import { AppEvent, onAppEvent } from '../lib/events';
 import { meetingLoad } from '../lib/meals/context';
 import { matchIngredient } from '../lib/meals/ingredients';
 import { NO_TANK, Tank, swapTank } from '../lib/meals/energy';
-import { Stock, addStock, consume, inKitchen, parseBuy, prune, goingOff } from '../lib/meals/kitchen';
-import { Plan, Profile, makePlan, replan, slotLines, swapSlot } from '../lib/meals/planner';
+import { Stock, addStock, consume, inKitchen, parseBuy, prune, putBack, goingOff } from '../lib/meals/kitchen';
+import { Plan, Profile, makePlan, replan, slotLines, stillHave, swapSlot } from '../lib/meals/planner';
 import { Market, NCR, PriceBook, REGIONS, Shop, coverage, loadPresyo, priceBook } from '../lib/meals/prices';
 import { Trip } from '../lib/meals/trip';
 import { DayWeather, RainHour, byWeekday, loadForecast } from '../lib/meals/weather';
@@ -219,7 +219,7 @@ export const useMeals = create<State & Actions>()(
 
       swap(slotKey, recipeId) {
         const { plan, profile, book } = get();
-        if (plan && profile && book) set({ plan: swapSlot(plan, slotKey, recipeId, profile, book) });
+        if (plan && profile && book) set({ plan: swapSlot(plan, slotKey, recipeId, { ...profile, have: stillHave(plan, get().haveNow()) }, book) });
       },
 
       toggleSide(slotKey, sideId) {
@@ -228,7 +228,7 @@ export const useMeals = create<State & Actions>()(
         const slots = plan.slots.map((s) =>
           s.key === slotKey ? { ...s, sides: s.sides.includes(sideId) ? s.sides.filter((x) => x !== sideId) : [...s.sides, sideId] } : s,
         );
-        set({ plan: replan({ ...plan, slots }, profile, book) });
+        set({ plan: replan({ ...plan, slots }, { ...profile, have: stillHave(plan, get().haveNow()) }, book) });
       },
 
       linkChore(slotKey, choreId) {
@@ -287,11 +287,21 @@ export function slotDate(plan: Plan, day: number): number {
 }
 
 // Hear about shopping and cooking from the rest of the app.
+let last: { of: AppEvent; before: Stock; after: Stock; cooked: string[] } | null = null;
 onAppEvent((e) => {
   const s = useMeals.getState();
+  if (e.type === 'undone') {
+    if (last?.of !== e.of) return;
+    const { before, after, cooked } = last;
+    last = null;
+    useMeals.setState({ stock: putBack(s.stock, before, after), cooked: s.cooked.filter((k) => !cooked.includes(k)) });
+    return;
+  }
   if (e.type === 'bought') s.recordBought(e.name, e.note, e.at);
   else {
     const key = Object.entries(s.chores).find(([, id]) => id === e.choreId)?.[0];
     if (key) s.markCooked(key);
   }
+  const now = useMeals.getState();
+  last = { of: e, before: s.stock, after: now.stock, cooked: now.cooked.filter((k) => !s.cooked.includes(k)) };
 });

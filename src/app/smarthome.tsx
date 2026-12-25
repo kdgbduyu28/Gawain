@@ -2,7 +2,7 @@ import * as Clipboard from 'expo-clipboard';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
-import { Button, Card, Chip, Chips, Icon, LinkRow, Note, Screen, Section, confirm } from '../components/bits';
+import { Button, Card, Chip, Chips, Icon, LinkRow, Note, Screen, Section, Status, confirm } from '../components/bits';
 import { HomeEvent, Trigger, curlExample, haAutomation, haRestCommand, hookUrl, verb } from '../lib/smarthome';
 import { supabase } from '../lib/supabase';
 import { syncNow, useSync } from '../lib/sync/engine';
@@ -222,7 +222,7 @@ function LinkSection({ onTested }: { onTested: () => void }) {
             </View>
           </>
         )}
-        {msg && <Text style={[styles.hint, { marginTop: 10 }]}>{msg}</Text>}
+        <Status>{msg && <Text style={[styles.hint, { marginTop: 10 }]}>{msg}</Text>}</Status>
       </Card>
     </Section>
   );
@@ -239,7 +239,7 @@ function Setup({ url, triggers }: { url: string; triggers: Trigger[] }) {
 
   return (
     <Section title={tr('Set it up')}>
-      <Chips>
+      <Chips one={tr('Set it up')}>
         <Chip label="Home Assistant" active={tool === 'ha'} onPress={() => setTool('ha')} />
         <Chip label={tr('iPhone & Android')} active={tool === 'shortcuts'} onPress={() => setTool('shortcuts')} />
         <Chip label={tr('Anything else')} active={tool === 'other'} onPress={() => setTool('other')} />
@@ -247,7 +247,7 @@ function Setup({ url, triggers }: { url: string; triggers: Trigger[] }) {
       {triggers.length > 1 && (
         <>
           <Text style={[styles.hint, { marginTop: 12 }]}>{tr('Examples for')}</Text>
-          <Chips>
+          <Chips one={tr('Examples for')}>
             {triggers.map((x) => (
               <Chip key={x.id} icon={x.icon} label={x.name} active={x.id === t.id} onPress={() => setPick(x.id)} />
             ))}
@@ -313,7 +313,7 @@ function Code({ text }: { text: string }) {
       </Text>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={tr('Copy')}
+        accessibilityLabel={tr(copied ? 'Copied' : 'Copy')}
         hitSlop={8}
         onPress={() =>
           Clipboard.setStringAsync(text).then(() => {

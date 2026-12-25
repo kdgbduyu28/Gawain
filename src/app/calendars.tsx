@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { refreshCalendar } from '../components/Background';
-import { Button, Card, Field, Icon, Note, Screen, Section } from '../components/bits';
+import { Button, Card, Field, Icon, Note, Screen, Section, Status } from '../components/bits';
+import { choice } from '../lib/a11y';
 import { CALENDAR_SUPPORTED, CalendarInfo, listCalendars } from '../lib/calendar';
 import { normalizeIcsUrl } from '../lib/ics';
 import { fmtTime } from '../lib/time';
@@ -108,8 +109,10 @@ export default function CalendarsScreen() {
             />
           )}
         </View>
-        {linkError && <Note icon="alert-circle-outline">{linkError}</Note>}
-        {calendarError && icsUrls.length > 0 && <Note icon="alert-circle-outline">{calendarError}</Note>}
+        <Status>
+          {linkError && <Note icon="alert-circle-outline">{linkError}</Note>}
+          {calendarError && icsUrls.length > 0 && <Note icon="alert-circle-outline">{calendarError}</Note>}
+        </Status>
         {!calendarError && calendarReadAt && (icsUrls.length > 0 || useCalendar) && (
           <Text style={[styles.help, { marginTop: 10 }]}>
             {t(calendarBusy.length === 1 ? '1 busy time this week · read at {time}' : '{n} busy times this week · read at {time}', { n: calendarBusy.length, time: fmtTime(calendarReadAt, true) })}
@@ -125,7 +128,7 @@ export default function CalendarsScreen() {
           {cals === null && <Text style={styles.help}>{t('Loading…')}</Text>}
           {cals?.length === 0 && <Text style={styles.help}>{t("No calendars found. Add your work account in the phone's Settings → Calendar → Accounts.")}</Text>}
           {cals?.map((c) => (
-            <Pressable key={c.id} onPress={() => toggle(c.id)} style={styles.row} accessibilityRole="checkbox" accessibilityState={{ checked: selected(c.id) }}>
+            <Pressable key={c.id} onPress={() => toggle(c.id)} style={styles.row} {...choice('checkbox', selected(c.id))}>
               <View style={[styles.dot, { backgroundColor: c.color ?? C.muted }]} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.title}>{c.title}</Text>

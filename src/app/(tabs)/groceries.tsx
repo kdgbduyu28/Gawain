@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { Card, Check, Chip, Chips, Empty, Fab, Icon, Screen, Section } from '../../components/bits';
 import { AISLES } from '../../data/starters';
+import { choice } from '../../lib/a11y';
 import { haptic } from '../../lib/haptics';
 import { useNow } from '../../lib/hooks';
 import { Item, Level, lastsDays, listFor, runOutAt, runningOutSoon, stock } from '../../lib/pantry';
@@ -25,7 +26,7 @@ export default function Groceries() {
     <View style={{ flex: 1 }}>
       <Screen title={t('Groceries')} subtitle={t(tab === 'list' ? 'Tick items off as you buy them' : 'What you keep at home, and how much is left')}>
         <View style={{ marginTop: 8 }}>
-          <Chips>
+          <Chips one={t('Groceries')}>
             <Chip label={t('Shopping list')} icon="list-outline" active={tab === 'list'} onPress={() => setTab('list')} />
             <Chip label={t('Pantry')} icon="file-tray-stacked-outline" active={tab === 'pantry'} onPress={() => setTab('pantry')} />
           </Chips>
@@ -60,6 +61,7 @@ function ShoppingList() {
           value={text}
           onChangeText={setText}
           onSubmitEditing={add}
+          accessibilityLabel={t('Add an item (e.g. eggs)')}
           placeholder={t('Add an item (e.g. eggs)')}
           placeholderTextColor={C.muted}
           returnKeyType="done"
@@ -73,7 +75,7 @@ function ShoppingList() {
 
       {stores.length > 0 && (
         <View style={{ marginTop: 12 }}>
-          <Chips>
+          <Chips one={t('Buy it at')}>
             <Chip label={t('Any store')} active={store === null} onPress={() => setStore(null)} />
             {stores.map((s) => (
               <Chip key={s.id} label={s.name} icon="storefront-outline" active={store === s.id} onPress={() => setStore(s.id)} />
@@ -165,32 +167,31 @@ function Pantry() {
                 ? t('Bought {day}', { day: fmtDay(i.bought[i.bought.length - 1], now) })
                 : t('Not bought yet');
         return (
-          <Pressable accessibilityRole="button" key={i.id} onPress={() => router.push({ pathname: '/item', params: { id: i.id } })} style={styles.pantryRow}>
-            <View style={{ flex: 1 }}>
+          <View key={i.id} style={styles.pantryRow}>
+            <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/item', params: { id: i.id } })} style={styles.pantryOpen}>
               <Text style={styles.name}>
                 {i.name}
                 {i.onList ? <Text style={styles.onList}>  {t('on list')}</Text> : null}
               </Text>
               <Text style={[styles.meta, st === 'soon' && { color: C.warnText }]}>{hint}</Text>
-            </View>
-            <View style={styles.levels}>
+            </Pressable>
+            <View accessibilityRole="radiogroup" accessibilityLabel={i.name} style={styles.levels}>
               {LEVELS.map((l) => (
                 <Pressable
                   key={l.key}
                   onPress={() => setLevel(i.id, l.key)}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: i.level === l.key }}
+                  {...choice('radio', i.level === l.key)}
                   accessibilityLabel={`${i.name}: ${t(l.label)}`}
                   style={[
                     styles.level,
                     i.level === l.key && { backgroundColor: l.key === 'full' ? C.primary : l.key === 'low' ? C.accent : C.danger },
                   ]}
                 >
-                  <Text style={[styles.levelText, i.level === l.key && { color: C.onColor }]}>{t(l.label)}</Text>
+                  <Text style={[styles.levelText, i.level === l.key && { color: l.key === 'low' ? C.onAccent : C.onColor }]}>{t(l.label)}</Text>
                 </Pressable>
               ))}
             </View>
-          </Pressable>
+          </View>
         );
       })}
     </Section>
@@ -223,9 +224,10 @@ const styles = themed(() => ({
     borderWidth: 1,
     borderColor: C.line,
     borderRadius: R.lg,
-    padding: 12,
+    paddingRight: 12,
     marginBottom: 8,
   },
+  pantryOpen: { flex: 1, paddingLeft: 12, paddingVertical: 12 },
   name: { fontSize: 16, fontWeight: '600', color: C.text },
   meta: { fontSize: 13, color: C.muted, marginTop: 2 },
   link: { color: C.primaryText, fontWeight: '700', fontSize: 14 },

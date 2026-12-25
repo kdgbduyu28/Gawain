@@ -43,6 +43,16 @@ describe('detect', () => {
     expect(t.dirty).toEqual({});
   });
 
+  it("keeps an edit made on a device whose clock is behind", () => {
+    // The other phone saved 'a' at T0; this one thinks it's a minute earlier.
+    const t = detect(synced({ a: '1' }), { a: '2' }, T0 - 60_000);
+    expect(t.dirty.a).toEqual({ json: '2', at: T0 + 1 });
+    // Pulling the copy it already had must not undo the edit.
+    const m = mergeRemote(t, [row('a', '1', T0)]);
+    expect(m.apply).toEqual({});
+    expect(m.table.dirty.a.json).toBe('2');
+  });
+
   it('returns the same object when nothing changed', () => {
     const t = synced({ a: '1' });
     expect(detect(t, { a: '1' }, T0 + 1)).toBe(t);

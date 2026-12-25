@@ -78,8 +78,14 @@ export default function CookMode() {
   useEffect(() => {
     if (typeof window === 'undefined' || !window.addEventListener) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowRight' || e.key === ' ') go(page + 1);
-      else if (e.key === 'ArrowLeft') go(page - 1);
+      // Alt+arrow is the browser's own back and forward, and a key held down shouldn't skip steps.
+      if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
+      // On a button, Space presses that button.
+      const onControl = e.target instanceof Element && !!e.target.closest('button, [role="button"], input');
+      if (e.key === 'ArrowRight' || (e.key === ' ' && !onControl)) {
+        e.preventDefault();
+        go(page + 1);
+      } else if (e.key === 'ArrowLeft') go(page - 1);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

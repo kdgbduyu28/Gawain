@@ -94,6 +94,24 @@ describe('iCal links', () => {
     expect(busyFromIcs(ics('FREQ=DAILY;INTERVAL=2'), FROM, TO).length).toBe(4);
   });
 
+  it('includes the last day when UNTIL has no time', () => {
+    const ics = 'BEGIN:VEVENT\nUID:x\nSUMMARY:x\nDTSTART;TZID=Asia/Manila:20261012T100000\nDTEND;TZID=Asia/Manila:20261012T110000\nRRULE:FREQ=DAILY;UNTIL=20261014\nEND:VEVENT';
+    expect(busyFromIcs(ics, FROM, TO).map((b) => b.start)).toEqual([ph(12, 10), ph(13, 10), ph(14, 10)]);
+  });
+
+  it('repeats monthly on the day the calendar says, not on every such weekday', () => {
+    const starts = (rule: string, to = Date.UTC(2026, 11, 31)) =>
+      busyFromIcs(
+        `BEGIN:VEVENT\nUID:x\nSUMMARY:x\nDTSTART;TZID=Asia/Manila:20261001T100000\nDTEND;TZID=Asia/Manila:20261001T110000\nRRULE:FREQ=MONTHLY;${rule}\nEND:VEVENT`,
+        ph(1, 0),
+        to,
+      ).map((b) => new Date(b.start + 8 * 3_600_000).toISOString().slice(5, 10));
+    // Outlook's "second Tuesday" and "last weekday of the month".
+    expect(starts('BYDAY=TU;BYSETPOS=2')).toEqual(['10-13', '11-10', '12-08']);
+    expect(starts('BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1', Date.UTC(2026, 11, 1))).toEqual(['10-30', '11-30']);
+    expect(starts('BYMONTHDAY=15,-1')).toEqual(['10-15', '10-31', '11-15', '11-30', '12-15']);
+  });
+
   it('accepts webcal links', () => {
     expect(normalizeIcsUrl('webcal://calendar.google.com/x/basic.ics')).toBe('https://calendar.google.com/x/basic.ics');
     expect(normalizeIcsUrl('not a link')).toBeNull();

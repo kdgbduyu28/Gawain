@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Lang, t } from '../i18n';
-import { emit } from '../lib/events';
+import { AppEvent, emit } from '../lib/events';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { STARTER_CHORES, STARTER_ITEMS } from '../data/starters';
@@ -11,6 +11,7 @@ import { Item, Level, withBought, withLevel } from '../lib/pantry';
 import { Timer } from '../lib/reminders';
 import { HomeEvent, Trigger, applyEvents } from '../lib/smarthome';
 import { Clock, MIN, addDays, startOfDay } from '../lib/time';
+import { Undo, undoChange } from '../lib/undo';
 
 export type Place = { id: string; name: string; kind: 'home' | 'store'; lat: number; lng: number; radius: number };
 
@@ -60,9 +61,6 @@ export const DEFAULT_SETTINGS: Settings = {
   announce: DEFAULT_ANNOUNCE,
   welcomed: false,
 };
-
-type Snapshot = { chores: Chore[]; history: Done[]; items: Item[] };
-export type Undo = { message: string; snapshot: Snapshot; at: number };
 
 type State = {
   chores: Chore[];
@@ -143,9 +141,11 @@ const MAX_HISTORY = 1000;
 export const useHome = create<State & Actions>()(
   persist(
     (set, get) => {
-      const remember = (message: string) => {
-        const { chores, history, items } = get();
-        set({ undo: { message, snapshot: { chores, history, items }, at: Date.now() } });
+      const remember = (undo: Omit<Undo, 'at'>) => set({ undo: { ...undo, at: Date.now() } });
+      /** A row and its position, to put back on undo. */
+      const spot = <T extends { id: string }>(rows: T[], id: string) => {
+        const index = rows.findIndex((x) => x.id === id);
+        return index < 0 ? undefined : { row: rows[index], index };
       };
 
       return {
@@ -207,17 +207,18 @@ export const useHome = create<State & Actions>()(
         },
 
         removeChore(id) {
-          const c = get().chores.find((x) => x.id === id);
-          remember(t('Deleted {name}', { name: c?.name ?? t('chore') }));
+          const chore = spot(get().chores, id);
+          remember({ message: t('Deleted {name}', { name: chore?.row.name ?? t('chore') }), chore });
           set((s) => ({ chores: s.chores.filter((x) => x.id !== id) }));
         },
 
         markDone(id, at = Date.now()) {
-          const c = get().chores.find((x) => x.id === id);
-          if (!c) return;
-          remember(t('{name} done', { name: c.name }));
+          const chore = spot(get().chores, id);
+          if (!chore) return;
+          const event: AppEvent = { type: 'done', choreId: id, at };
+          remember({ message: t('{name} done', { name: chore.row.name }), chore, done: { choreId: id, at }, event });
           set((s) => withDone(s.chores, s.history, id, at, MAX_HISTORY) ?? {});
-          emit({ type: 'done', choreId: id, at });
+          emit(event);
         },
 
         snooze(id, days) {
@@ -241,8 +242,8 @@ export const useHome = create<State & Actions>()(
         },
 
         removeItem(id) {
-          const i = get().items.find((x) => x.id === id);
-          remember(t('Removed {name}', { name: i?.name ?? t('item') }));
+          const item = spot(get().items, id);
+          remember({ message: t('Removed {name}', { name: item?.row.name ?? t('item') }), item });
           set((s) => ({ items: s.items.filter((x) => x.id !== id) }));
         },
 
@@ -266,11 +267,13 @@ export const useHome = create<State & Actions>()(
         },
 
         buy(id) {
-          const i = get().items.find((x) => x.id === id);
-          if (!i) return;
-          remember(t('Bought {name}', { name: i.name }));
+          const item = spot(get().items, id);
+          if (!item) return;
+          const i = item.row;
           const now = Date.now();
-          emit({ type: 'bought', name: i.name, note: i.note, at: now });
+          const event: AppEvent = { type: 'bought', name: i.name, note: i.note, at: now };
+          remember({ message: t('Bought {name}', { name: i.name }), item, event });
+          emit(event);
           set((s) => ({
             items: i.tracked ? s.items.map((x) => (x.id === id ? withBought(x, now) : x)) : s.items.filter((x) => x.id !== id),
           }));
@@ -350,7 +353,9 @@ export const useHome = create<State & Actions>()(
 
         undoLast() {
           const u = get().undo;
-          if (u) set({ ...u.snapshot, undo: null });
+          if (!u) return;
+          set((s) => ({ ...undoChange(s, u), undo: null }));
+          if (u.event) emit({ type: 'undone', of: u.event });
         },
 
         clearUndo() {

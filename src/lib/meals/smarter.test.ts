@@ -145,6 +145,21 @@ describe('kitchen stock', () => {
     expect(parseBuy('', INGREDIENT.tofu)).toBe(250);
   });
 
+  it('reads amounts people type themselves', () => {
+    expect(parseBuy('2 packs', INGREDIENT.tofu)).toBe(500);
+    expect(parseBuy('3 cans', INGREDIENT.sardines)).toBe(465);
+    expect(parseBuy('1/2 kilo', INGREDIENT.pork_kasim)).toBe(500);
+    expect(parseBuy('1 1/2 kg', INGREDIENT.pork_kasim)).toBe(1500);
+    expect(parseBuy('1.5 kilos', INGREDIENT.chicken_thigh)).toBe(1500);
+    expect(parseBuy('2', INGREDIENT.tofu)).toBe(500);
+    expect(parseBuy('500', INGREDIENT.bangus)).toBe(500);
+    expect(parseBuy('1 dozen', INGREDIENT.egg)).toBe(12);
+    expect(parseBuy('6', INGREDIENT.egg)).toBe(6);
+    expect(parseBuy('1 tray', INGREDIENT.egg)).toBe(30);
+    expect(parseBuy('0/0', INGREDIENT.tofu)).toBe(250);
+    expect(parseBuy('the big one', INGREDIENT.tofu)).toBe(250);
+  });
+
   it('uses up what dishes take and flags what goes off soon', () => {
     let s = addStock({}, 'kangkong', 500, NOW);
     s = addStock(s, 'potato', 1000, NOW);

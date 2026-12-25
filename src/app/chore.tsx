@@ -1,11 +1,11 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import { Button, Card, Chip, Chips, DayPicker, Field, Screen, Section, ToggleRow, back } from '../components/bits';
+import { Button, Card, Chip, Chips, DayPicker, Field, FormScreen, Section, ToggleRow, back } from '../components/bits';
 import { dueLabel } from '../components/ChoreRow';
 import { ROOMS } from '../data/starters';
 import { FixedDays, fmtRepeat, nextTurn, onTimeRate, spacing, streak, whoseTurn } from '../lib/chores';
-import { useNow } from '../lib/hooks';
+import { useDirty, useHydrated, useNow } from '../lib/hooks';
 import { DAY, addDays, fmtDay, fmtEvery } from '../lib/time';
 import { useHome } from '../store/useHome';
 import { useMeals } from '../store/useMeals';
@@ -32,6 +32,11 @@ const LAST_DONE: { label: string; daysAgo: number | null }[] = [
 
 export default function ChoreScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
+  // Opened from an address or a reload, it starts over once what's saved has loaded.
+  return <ChoreForm key={String(useHydrated())} id={id} />;
+}
+
+function ChoreForm({ id }: { id?: string }) {
   const now = useNow();
   const chore = useHome((s) => s.chores.find((c) => c.id === id));
   const history = useHome((s) => s.history);
@@ -61,6 +66,7 @@ export default function ChoreScreen() {
   const [monthDay, setMonthDay] = useState(chore?.on && 'monthDay' in chore.on ? chore.on.monthDay : new Date(now).getDate());
   const on: FixedDays | null = mode === 'weekdays' ? { weekdays: [...weekdays].sort() } : mode === 'monthDay' ? { monthDay } : null;
 
+  const dirty = useDirty(name, room, everyDays, minutes, where, dry, turnsText, lastDoneAgo, mode, weekdays, monthDay);
   const valid =
     name.trim().length > 0 &&
     minutes > 0 &&
@@ -87,11 +93,11 @@ export default function ChoreScreen() {
   const rate = chore ? onTimeRate(history, chore.id) : null;
 
   return (
-    <Screen stack title={t(chore ? 'Edit chore' : 'New chore')} right={<Button small label={t('Save')} onPress={save} disabled={!valid} />}>
+    <FormScreen dirty={dirty} title={t(chore ? 'Edit chore' : 'New chore')} right={<Button small label={t('Save')} onPress={save} disabled={!valid} />}>
       <Field label={t('What')} value={name} onChangeText={setName} placeholder={t('e.g. Clean the fridge')} autoFocus={!chore} onSubmitEditing={save} />
 
       <Section title={t('Room')}>
-        <Chips>
+        <Chips one={t('Room')}>
           {ROOMS.map((r) => (
             <Chip
               key={r}
@@ -110,7 +116,7 @@ export default function ChoreScreen() {
       </Section>
 
       <Section title={t('Repeats')}>
-        <Chips>
+        <Chips one={t('Repeats')}>
           {REPEATS.map((r) => (
             <Chip
               key={r.label}
@@ -159,7 +165,7 @@ export default function ChoreScreen() {
       </Section>
 
       <Section title={t('Takes about')}>
-        <Chips>
+        <Chips one={t('Takes about')}>
           {MINUTES.map((m) => (
             <Chip key={m} label={`${m} min`} active={minutes === m} onPress={() => setMinutes(m)} />
           ))}
@@ -168,7 +174,7 @@ export default function ChoreScreen() {
       </Section>
 
       <Section title={t('Where')}>
-        <Chips>
+        <Chips one={t('Where')}>
           <Chip label={t('At home')} icon="home-outline" active={where === 'home'} onPress={() => setWhere('home')} />
           <Chip label={t('Errand (outside)')} icon="car-outline" active={where === 'out'} onPress={() => setWhere('out')} />
         </Chips>
@@ -215,7 +221,7 @@ export default function ChoreScreen() {
 
       {!chore && mode === 'after' && everyDays !== null && (
         <Section title={t('Last done')}>
-          <Chips>
+          <Chips one={t('Last done')}>
             {LAST_DONE.map((o) => (
               <Chip key={o.label} label={t(o.label)} active={lastDoneAgo === o.daysAgo} onPress={() => setLastDoneAgo(o.daysAgo)} />
             ))}
@@ -291,7 +297,7 @@ export default function ChoreScreen() {
           </View>
         </Section>
       )}
-    </Screen>
+    </FormScreen>
   );
 }
 

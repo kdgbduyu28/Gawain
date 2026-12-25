@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Button, Card, Chip, Chips, Icon, Screen, Section } from '../../components/bits';
+import { Button, Card, Chip, Chips, Icon, Screen, Section, Status } from '../../components/bits';
 import { locale, t } from '../../i18n';
 import { cookChore, prepChore } from '../../lib/meals/cooking';
 import { peso } from '../../lib/meals/labels';
@@ -66,7 +66,7 @@ export default function Party() {
   return (
     <Screen stack title={t('Handaan')} subtitle={t('Party food for a crowd')}>
       <Section title={t('When')}>
-        <Chips>
+        <Chips one={t('When')}>
           {occasion && <Chip icon="sparkles-outline" label={`${t(occasion.name)} · ${dayLabel(occasion.date)}`} active={date === occasion.date} onPress={() => setDate(occasion.date)} />}
           {[1, 2, 3, 6, 7].map((i) => {
             const d = addDays(startOfDay(now), i);
@@ -103,15 +103,17 @@ export default function Party() {
               <Button small icon="basket-outline" label={t('Add to my shopping list')} onPress={() => setDone(t('Added {n} items to Groceries, grouped by aisle.', { n: addToGroceries(list) }))} />
               <Button small kind="soft" icon="checkbox-outline" label={t('Add cooking to chores')} onPress={addChores} />
             </View>
-            {done && (
-              <View style={styles.done}>
-                <Icon name="checkmark-circle" size={16} color={C.primaryText} />
-                <Text style={styles.doneText}>{done}</Text>
-                <Pressable accessibilityRole="button" onPress={() => router.navigate('/groceries')}>
-                  <Text style={styles.link}>{t('Open Groceries')}</Text>
-                </Pressable>
-              </View>
-            )}
+            <Status>
+              {done && (
+                <View style={styles.done}>
+                  <Icon name="checkmark-circle" size={16} color={C.primaryText} />
+                  <Text style={styles.doneText}>{done}</Text>
+                  <Pressable accessibilityRole="button" onPress={() => router.navigate('/groceries')}>
+                    <Text style={styles.link}>{t('Open Groceries')}</Text>
+                  </Pressable>
+                </View>
+              )}
+            </Status>
           </Card>
           {byRoute(list).map(({ section, lines }) => (
             <Section key={section} title={t(SECTION_LABEL[section])}>
@@ -140,7 +142,7 @@ function Counter({ label, value, onChange, step }: { label: string; value: numbe
       <Pressable accessibilityRole="button" onPress={() => onChange(Math.max(0, value - step))} style={styles.step} accessibilityLabel={t('Fewer {what}', { what: label.toLowerCase() })}>
         <Icon name="remove" size={20} color={C.primaryText} />
       </Pressable>
-      <Text style={styles.count}>{value}</Text>
+      <Text aria-live="polite" style={styles.count}>{value}</Text>
       <Pressable accessibilityRole="button" onPress={() => onChange(Math.min(300, value + step))} style={styles.step} accessibilityLabel={t('More {what}', { what: label.toLowerCase() })}>
         <Icon name="add" size={20} color={C.primaryText} />
       </Pressable>

@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import { Button, Card, Chip, Chips, Empty, Icon, Screen, Section } from '../../components/bits';
+import { Button, Card, Chip, Chips, Empty, Icon, Screen, Section, Status } from '../../components/bits';
 import { peso } from '../../lib/meals/labels';
 import { GroceryLine } from '../../lib/meals/planner';
 import { SECTION_LABEL, byRoute, cashFor } from '../../lib/meals/trip';
@@ -40,11 +40,11 @@ export default function MealList() {
           <Button small icon="basket-outline" label={t('Add to my shopping list')} onPress={() => setDone(addToGroceries(buy))} />
           {done !== null && <Button small kind="ghost" label={t('Open Groceries')} onPress={() => router.navigate('/groceries')} />}
         </View>
-        {done !== null && <Text style={styles.meta}>{t('Added {n} items to Groceries, grouped by aisle.', { n: done })}</Text>}
+        <Status>{done !== null && <Text style={styles.meta}>{t('Added {n} items to Groceries, grouped by aisle.', { n: done })}</Text>}</Status>
       </Card>
 
       <View style={{ marginTop: 12 }}>
-        <Chips>
+        <Chips one={t('Grocery list')}>
           <Chip icon="walk-outline" label={t('Palengke route')} active={route} onPress={() => setRoute(true)} />
           <Chip icon="grid-outline" label={t('By aisle')} active={!route} onPress={() => setRoute(false)} />
         </Chips>

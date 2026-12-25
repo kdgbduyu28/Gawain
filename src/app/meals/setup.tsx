@@ -2,7 +2,9 @@ import { router } from 'expo-router';
 import { ReactNode, useEffect, useMemo, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, Chip, Chips, Icon, Note, Screen, Section, TimeField, back } from '../../components/bits';
+import { Button, Chip, Chips, Icon, Note, Screen, Section, Status, TimeField, back } from '../../components/bits';
+import { choice } from '../../lib/a11y';
+import { useHydrated } from '../../lib/hooks';
 import { INGREDIENT, matchIngredient } from '../../lib/meals/ingredients';
 import {
   ALLERGIES,
@@ -42,6 +44,13 @@ function toggle<T>(list: T[], x: T): T[] {
 }
 
 export default function MealSetup() {
+  // After a reload it starts over once the saved answers have loaded, so they aren't replaced by the defaults.
+  const home = useHydrated();
+  const meals = useHydrated(useMeals);
+  return <SetupForm key={String(home && meals)} />;
+}
+
+function SetupForm() {
   const insets = useSafeAreaInsets();
   const saved = useMeals((s) => s.profile);
   const book = useMeals((s) => s.book);
@@ -75,6 +84,7 @@ export default function MealSetup() {
   return (
     <Screen
       stack
+      page={step}
       title={t(STEPS[step])}
       subtitle={t('Step {n} of {total}', { n: step + 1, total: STEPS.length })}
       footer={
@@ -98,12 +108,14 @@ export default function MealSetup() {
       {step === 0 && (
         <>
           <Section title={t('Where do you shop?')}>
-            {SHOPS.map((s) => (
-              <Option key={s.key} icon={s.icon} label={t(s.label)} hint={t(s.hint)} active={p.shop === s.key} onPress={() => set({ shop: s.key })} />
-            ))}
+            <View accessibilityRole="radiogroup" accessibilityLabel={t('Where do you shop?')}>
+              {SHOPS.map((s) => (
+                <Option key={s.key} one icon={s.icon} label={t(s.label)} hint={t(s.hint)} active={p.shop === s.key} onPress={() => set({ shop: s.key })} />
+              ))}
+            </View>
           </Section>
           <Section title={t('Your region (for prices)')}>
-            <Chips>
+            <Chips one={t('Your region (for prices)')}>
               {REGIONS.map((r) => (
                 <Chip key={r.code} label={r.name} active={p.area === r.code} onPress={() => set({ area: r.code })} />
               ))}
@@ -240,9 +252,9 @@ export default function MealSetup() {
   );
 }
 
-function Option({ label, hint, icon, active, onPress }: { label: string; hint?: string; icon?: string; active: boolean; onPress: () => void }) {
+function Option({ label, hint, icon, active, one, onPress }: { label: string; hint?: string; icon?: string; active: boolean; one?: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="checkbox" accessibilityState={{ checked: active }} style={[styles.option, active && styles.optionOn]}>
+    <Pressable onPress={onPress} {...choice(one ? 'radio' : 'checkbox', active)} style={[styles.option, active && styles.optionOn]}>
       {icon && <Icon name={icon} size={22} color={active ? C.primaryText : C.muted} />}
       <View style={{ flex: 1 }}>
         <Text style={styles.optionLabel}>{label}</Text>
@@ -263,7 +275,7 @@ function Stepper({ label, hint, value, onChange }: { label: string; hint: string
       <Pressable accessibilityRole="button" onPress={() => onChange(Math.max(0, value - 1))} style={styles.step} accessibilityLabel={t('Fewer {what}', { what: label.toLowerCase() })}>
         <Icon name="remove" size={20} color={C.primaryText} />
       </Pressable>
-      <Text style={styles.stepValue}>{value}</Text>
+      <Text aria-live="polite" style={styles.stepValue}>{value}</Text>
       <Pressable accessibilityRole="button" onPress={() => onChange(Math.min(12, value + 1))} style={styles.step} accessibilityLabel={t('More {what}', { what: label.toLowerCase() })}>
         <Icon name="add" size={20} color={C.primaryText} />
       </Pressable>
@@ -287,13 +299,13 @@ function Cooks({ cooks, onChange }: { cooks: string[]; onChange: (c: string[]) =
         <View style={{ marginTop: 10 }}>
           <Chips>
             {cooks.map((c) => (
-              <Chip key={c} icon="close" label={c} active onPress={() => onChange(cooks.filter((x) => x !== c))} />
+              <Chip key={c} icon="close" label={c} active action={t('Remove {name}', { name: c })} onPress={() => onChange(cooks.filter((x) => x !== c))} />
             ))}
           </Chips>
         </View>
       )}
       <View style={styles.addRow}>
-        <TextInput value={name} onChangeText={setName} onSubmitEditing={add} placeholder={t('Name')} placeholderTextColor={C.muted} style={styles.input} />
+        <TextInput value={name} onChangeText={setName} onSubmitEditing={add} accessibilityLabel={t('Name')} placeholder={t('Name')} placeholderTextColor={C.muted} style={styles.input} />
         <Button small icon="add" label={t('Add')} onPress={add} disabled={!name.trim()} />
       </View>
     </View>
@@ -327,13 +339,14 @@ function Haves({ have, onChange }: { have: string[]; onChange: (h: string[]) => 
           value={text}
           onChangeText={setText}
           onSubmitEditing={add}
+          accessibilityLabel={t('Add something else (e.g. kangkong)')}
           placeholder={t('Add something else (e.g. kangkong)')}
           placeholderTextColor={C.muted}
           style={styles.input}
         />
         <Button small icon="add" label={t('Add')} onPress={add} disabled={!text.trim()} />
       </View>
-      {miss && <Text style={styles.help}>{t('No recipes use "{what}" yet.', { what: miss })}</Text>}
+      <Status>{miss && <Text style={styles.help}>{t('No recipes use "{what}" yet.', { what: miss })}</Text>}</Status>
     </Section>
   );
 }
@@ -381,7 +394,7 @@ function BudgetStep({ p, set, book, loading, options }: { p: Profile; set: (x: P
       </Section>
 
       <Section title={t('When are you paid?')}>
-        <Chips>
+        <Chips one={t('When are you paid?')}>
           {PAYDAYS.map((o) => (
             <Chip key={o.label} label={t(o.label)} active={(p.payday ?? []).join() === o.days.join()} onPress={() => set({ payday: o.days })} />
           ))}

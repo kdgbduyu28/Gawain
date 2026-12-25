@@ -1,9 +1,9 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import { Button, Chip, Chips, Field, Screen, Section, ToggleRow, back } from '../components/bits';
+import { Button, Chip, Chips, Field, FormScreen, Section, ToggleRow, back } from '../components/bits';
 import { AISLES } from '../data/starters';
-import { useNow } from '../lib/hooks';
+import { useDirty, useHydrated, useNow } from '../lib/hooks';
 import { lastsDays } from '../lib/pantry';
 import { fmtDay } from '../lib/time';
 import { useHome } from '../store/useHome';
@@ -12,6 +12,11 @@ import { t } from '../i18n';
 
 export default function ItemScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
+  // Opened from an address or a reload, it starts over once what's saved has loaded.
+  return <ItemForm key={String(useHydrated())} id={id} />;
+}
+
+function ItemForm({ id }: { id?: string }) {
   const now = useNow();
   const item = useHome((s) => s.items.find((i) => i.id === id));
   const places = useHome((s) => s.places);
@@ -25,6 +30,7 @@ export default function ItemScreen() {
   const [tracked, setTracked] = useState(item?.tracked ?? true);
   const [lasts, setLasts] = useState(item?.lastsDays ? String(item.lastsDays) : '');
 
+  const dirty = useDirty(name, aisle, store, note, tracked, lasts);
   const valid = name.trim().length > 0;
   const save = () => {
     if (!valid) return;
@@ -42,12 +48,12 @@ export default function ItemScreen() {
   const learned = item && !item.lastsDays ? lastsDays(item) : null;
 
   return (
-    <Screen stack title={item ? item.name : t('New pantry item')} right={<Button small label={t('Save')} onPress={save} disabled={!valid} />}>
+    <FormScreen dirty={dirty} title={item ? item.name : t('New pantry item')} right={<Button small label={t('Save')} onPress={save} disabled={!valid} />}>
       <Field label={t('Name')} value={name} onChangeText={setName} placeholder={t('e.g. Dish soap')} autoFocus={!item} />
       <Field label={t('Note (optional)')} value={note} onChangeText={setNote} placeholder={t('e.g. 2 packs, the big bottle')} />
 
       <Section title={t('Aisle')}>
-        <Chips>
+        <Chips one={t('Aisle')}>
           {AISLES.map((a) => (
             <Chip key={a} label={t(a)} active={aisle === a} onPress={() => setAisle(a)} />
           ))}
@@ -56,7 +62,7 @@ export default function ItemScreen() {
 
       {stores.length > 0 && (
         <Section title={t('Buy it at')}>
-          <Chips>
+          <Chips one={t('Buy it at')}>
             <Chip label={t('Any store')} active={store === null} onPress={() => setStore(null)} />
             {stores.map((s) => (
               <Chip key={s.id} label={s.name} icon="storefront-outline" active={store === s.id} onPress={() => setStore(s.id)} />
@@ -93,7 +99,7 @@ export default function ItemScreen() {
           />
         </View>
       )}
-    </Screen>
+    </FormScreen>
   );
 }
 

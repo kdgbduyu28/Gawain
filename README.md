@@ -37,6 +37,16 @@ npm run typecheck
 ./scripts/release.sh   # build the web app and deploy to Cloudflare Pages
 ```
 
-End-to-end tests are [Maestro](https://maestro.dev) flows in `.maestro/`. The Android E2E workflow runs them on an emulator, offline and signed out, for pull requests that touch the app, or from **Run workflow** on the Actions tab.
+### Browser tests
+
+```bash
+npx playwright install chromium   # once
+EXPO_PUBLIC_SUPABASE_URL= EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY= npm run build:web
+npm run test:e2e
+```
+
+[Playwright](https://playwright.dev) opens the built web app at desktop and phone sizes and goes through the main flows: first run, chores, pantry to shopping list, meal planning, language and theme. [axe](https://github.com/dequelabs/axe-core) checks every screen for accessibility problems in light and dark, and other tests cover the keyboard. The clock is fixed, Presyo and the weather are stubbed, and a test fails if the page contacts any other host. CI runs them on every pull request.
+
+Android end-to-end tests are [Maestro](https://maestro.dev) flows in `.maestro/`. The Android E2E workflow runs them on an emulator, offline and signed out, for pull requests that touch the app, or from **Run workflow** on the Actions tab.
 
 Database changes live in `supabase/migrations`. Plans are in [ROADMAP.md](ROADMAP.md).

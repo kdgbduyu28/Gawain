@@ -1058,4 +1058,9 @@ export const fil: Record<string, string> = {
   'This screen hit an error. Try again, and if it keeps happening, restart the app.':
     'Nagka-error ang screen na ito. Subukan ulit, at kung paulit-ulit, i-restart ang app.',
   Retry: 'Subukan ulit',
+
+  // Said by screen readers only
+  'Chores, {n} due': 'Gawain, {n} ang dapat gawin',
+  'Groceries, {n} on the list': 'Pamilihan, {n} sa listahan',
+  Email: 'Email',
 };

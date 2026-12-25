@@ -52,3 +52,7 @@ yarn-error.*
 key.properties
 .claude/settings.local.json
 !.env.example
+
+# Browser tests
+playwright-report/
+test-results/

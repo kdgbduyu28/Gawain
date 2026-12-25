@@ -77,20 +77,20 @@ export default function Split() {
       <Section title={t('Log a trip')}>
         <Card>
           <Text style={styles.label}>{t('Who paid?')}</Text>
-          <Chips>
+          <Chips one={t('Who paid?')}>
             {people.map((p) => (
               <Chip key={p} label={p} active={by === p} onPress={() => setBy(p)} />
             ))}
           </Chips>
           <View style={styles.inputRow}>
-            <TextInput value={name} onChangeText={setName} onSubmitEditing={addPerson} placeholder={t('Add someone')} placeholderTextColor={C.muted} style={styles.input} />
+            <TextInput value={name} onChangeText={setName} onSubmitEditing={addPerson} accessibilityLabel={t('Add someone')} placeholder={t('Add someone')} placeholderTextColor={C.muted} style={styles.input} />
             <Button small kind="soft" icon="person-add-outline" label={t('Add')} onPress={addPerson} disabled={!name.trim()} />
           </View>
           <View style={styles.inputRow}>
             <Text style={styles.peso}>₱</Text>
             <TextInput value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="0" placeholderTextColor={C.muted} style={[styles.input, styles.amount]} accessibilityLabel={t('Amount')} />
           </View>
-          <TextInput value={note} onChangeText={setNote} placeholder={t('Note (e.g. palengke, Puregold)')} placeholderTextColor={C.muted} style={[styles.input, { marginTop: 8 }]} />
+          <TextInput value={note} onChangeText={setNote} accessibilityLabel={t('Note (e.g. palengke, Puregold)')} placeholder={t('Note (e.g. palengke, Puregold)')} placeholderTextColor={C.muted} style={[styles.input, { marginTop: 8 }]} />
           <View style={{ flexDirection: 'row', marginTop: 12 }}>
             <Button icon="add" label={t('Log it')} onPress={add} disabled={!by || !value} />
           </View>

@@ -45,7 +45,8 @@ export async function onRequestPost({ request, params, env }: Ctx): Promise<Resp
       const parsed = JSON.parse(text);
       if (parsed && typeof parsed === 'object') body = parsed;
     } catch {
-      return json(400, { ok: false, error: 'The body should be JSON, like { "trigger": "washer", "event": "finished" }.' });
+      // Some tools always send a body ("on", form fields). The path already says what happened.
+      if (!pathTrigger) return json(400, { ok: false, error: 'The body should be JSON, like { "trigger": "washer", "event": "finished" }.' });
     }
   }
   const trigger = String(body.trigger ?? pathTrigger ?? '');

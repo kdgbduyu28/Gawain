@@ -53,7 +53,7 @@ export default function Welcome() {
       )}
 
       <View style={{ marginTop: 12 }}>
-        <Chips>
+        <Chips one={t('Language')}>
           {(['en', 'fil'] as Lang[]).map((l) => (
             <Chip key={l} label={l === 'en' ? 'English' : 'Filipino'} active={lang === l} onPress={() => setSettings({ lang: l })} />
           ))}

@@ -34,6 +34,12 @@ describe('POST /api/home/<token>', () => {
     expect(JSON.parse(String(fetchMock.mock.calls[0][1].body))).toMatchObject({ trigger_key: 'trash', event: 'pressed' });
   });
 
+  it('uses the path when a tool adds a body that is not JSON', async () => {
+    const { fetchMock, res } = call([TOKEN, 'washer', 'finished'], 'state=off');
+    expect((await res).status).toBe(200);
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1].body))).toMatchObject({ trigger_key: 'washer', event: 'finished' });
+  });
+
   it('explains what went wrong', async () => {
     expect((await call([TOKEN], { trigger: 'washer' }, 'unknown-link').res).status).toBe(404);
     expect((await call([TOKEN], { trigger: 'washer' }, 'too-many').res).status).toBe(429);

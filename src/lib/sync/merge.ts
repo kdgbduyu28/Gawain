@@ -29,7 +29,9 @@ export const emptyTable = (): TableState => ({ base: {}, dirty: {}, cursor: null
 /**
  * Notes what changed locally since the last call. `local` is every row on the
  * device right now, by id. An edit gets `now` as its time; an edit that's
- * already dirty and hasn't changed again keeps its original time.
+ * already dirty and hasn't changed again keeps its original time. If this
+ * device's clock is behind the one that saved the server's copy, the edit is
+ * still later than the copy it changed, so it's stamped just after that.
  */
 export function detect(t: TableState, local: Record<string, string>, now: number): TableState {
   let dirty = t.dirty;
@@ -46,7 +48,7 @@ export function detect(t: TableState, local: Record<string, string>, now: number
     }
     if (known && known.json === json) return;
     if (dirty === t.dirty) dirty = { ...dirty };
-    dirty[id] = { json, at: now };
+    dirty[id] = { json, at: Math.max(now, (base?.at ?? 0) + 1) };
   };
   for (const id in local) mark(id, local[id]);
   for (const id in t.base) if (!(id in local) && t.base[id].json !== null) mark(id, null);

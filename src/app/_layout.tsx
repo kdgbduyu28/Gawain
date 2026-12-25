@@ -31,6 +31,10 @@ export default function RootLayout() {
   // whole app so every screen and cached style picks up the change.
   setScheme(scheme);
   setLang(lang);
+  // Screen readers pick their voice from the page language.
+  useEffect(() => {
+    if (IS_WEB) document.documentElement.lang = lang;
+  }, [lang]);
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
   const navTheme = {
     ...base,

@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 import { Button, Card, Icon, Screen, Section } from '../../components/bits';
 import { NutritionCard } from '../../components/NutritionCard';
+import { choice } from '../../lib/a11y';
 import { slotPortion } from '../../lib/meals/nutrition';
 import { cookChore, prepChore, stepMinutes } from '../../lib/meals/cooking';
 import { INGREDIENT } from '../../lib/meals/ingredients';
@@ -209,7 +210,7 @@ export default function Dish() {
           {sides.map((side) => {
             const on = !!slot?.sides.includes(side.id);
             return (
-              <Pressable key={side.id} accessibilityRole="checkbox" accessibilityState={{ checked: on, disabled: !cookSlot }} onPress={() => cookSlot && toggleSide(cookSlot.key, side.id)} disabled={!cookSlot} style={[styles.alt, on && styles.altOn]}>
+              <Pressable key={side.id} {...choice('checkbox', on)} onPress={() => cookSlot && toggleSide(cookSlot.key, side.id)} disabled={!cookSlot} style={[styles.alt, on && styles.altOn]}>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.altName}>{side.name}</Text>
                   <Text style={styles.meta}>

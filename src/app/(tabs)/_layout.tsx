@@ -43,12 +43,12 @@ export default function TabLayout() {
       <Tabs.Screen name="index" options={{ title: t('Today'), tabBarButtonTestID: 'tab-today', tabBarIcon: icon('sunny', 'sunny-outline') }} />
       <Tabs.Screen
         name="chores"
-        options={{ title: t('Chores'), tabBarButtonTestID: 'tab-chores', tabBarIcon: icon('checkmark-circle', 'checkmark-circle-outline'), tabBarBadge: due || undefined, tabBarBadgeStyle: badge }}
+        options={{ title: t('Chores'), tabBarAccessibilityLabel: due ? t('Chores, {n} due', { n: due }) : undefined, tabBarButtonTestID: 'tab-chores', tabBarIcon: icon('checkmark-circle', 'checkmark-circle-outline'), tabBarBadge: due || undefined, tabBarBadgeStyle: badge }}
       />
       <Tabs.Screen name="meals" options={{ title: t('Meals'), tabBarButtonTestID: 'tab-meals', tabBarIcon: icon('restaurant', 'restaurant-outline') }} />
       <Tabs.Screen
         name="groceries"
-        options={{ title: t('Groceries'), tabBarButtonTestID: 'tab-groceries', tabBarIcon: icon('basket', 'basket-outline'), tabBarBadge: onList || undefined, tabBarBadgeStyle: badge }}
+        options={{ title: t('Groceries'), tabBarAccessibilityLabel: onList ? t('Groceries, {n} on the list', { n: onList }) : undefined, tabBarButtonTestID: 'tab-groceries', tabBarIcon: icon('basket', 'basket-outline'), tabBarBadge: onList || undefined, tabBarBadgeStyle: badge }}
       />
       <Tabs.Screen name="settings" options={{ title: t('Settings'), tabBarButtonTestID: 'tab-settings', tabBarIcon: icon('settings', 'settings-outline') }} />
     </Tabs>

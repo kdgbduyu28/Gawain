@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Button, Card, Chip, Chips, Field, Icon, Label, Note, Screen, Section, ToggleRow } from '../components/bits';
+import { Button, Card, Chip, Chips, Field, Icon, Label, Note, Screen, Section, Status, ToggleRow } from '../components/bits';
 import { LOCATION_SUPPORTED, currentPosition, locationAccess } from '../lib/places';
 import { notificationAccess } from '../lib/push';
 import { useHome } from '../store/useHome';
@@ -63,7 +63,7 @@ export default function PlacesScreen() {
           />
           <Text style={styles.help}>{t('Your location stays on this phone. The phone itself watches for you crossing the edge of these places, so battery use is low.')}</Text>
         </Card>
-        {error && <Note icon="alert-circle-outline">{error}</Note>}
+        <Status>{error && <Note icon="alert-circle-outline">{error}</Note>}</Status>
       </Section>
 
       <Section title={t('Home')}>
@@ -114,7 +114,7 @@ function PlaceRow({ name, meta, radius, onRadius, onRemove }: { name: string; me
       </View>
       <View style={{ marginTop: 10 }}>
         <Label>{t('Size')}</Label>
-        <Chips>
+        <Chips one={t('Size')}>
           {RADII.map((r) => (
             <Chip key={r} label={`${r} m`} active={radius === r} onPress={() => onRadius(r)} />
           ))}

@@ -38,7 +38,7 @@ export default function Chores() {
     <View style={{ flex: 1 }}>
       <Screen title={t('Chores')} subtitle={t('Each one repeats from the last time you did it')}>
         <View style={{ marginTop: 8 }}>
-          <Chips>
+          <Chips one={t('Chores')}>
             <Chip label={t('By due date')} active={by === 'due'} onPress={() => setBy('due')} />
             <Chip label={t('By room')} active={by === 'room'} onPress={() => setBy('room')} />
           </Chips>

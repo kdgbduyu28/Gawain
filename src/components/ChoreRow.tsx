@@ -29,24 +29,27 @@ export function ChoreRow({ chore, now, hideRoom }: { chore: Chore; now: number; 
   const who = whoseTurn(chore);
   if (who) meta.unshift(t("{name}'s turn", { name: who }));
   return (
-    <Pressable accessibilityRole="button"
-      onPress={() => router.push({ pathname: '/chore', params: { id: chore.id } })}
-      style={({ pressed }) => [styles.row, pressed && { opacity: 0.8 }]}
-    >
-      <View style={styles.icon}>
-        <Icon name={chore.where === 'out' ? 'car-outline' : (ROOM_ICONS[chore.room] ?? 'home-outline')} size={18} color={C.primaryText} />
-      </View>
-      <View style={{ flex: 1 }}>
-        <Text style={styles.name} numberOfLines={1}>
-          {chore.name}
-        </Text>
-        <Text style={[styles.meta, { color: toneColor, fontWeight: '600' }]} numberOfLines={1}>
-          {due.text}
-        </Text>
-        <Text style={styles.meta} numberOfLines={1}>
-          {meta.join(' · ')}
-        </Text>
-      </View>
+    <View style={styles.row}>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.push({ pathname: '/chore', params: { id: chore.id } })}
+        style={({ pressed }) => [styles.open, pressed && { opacity: 0.8 }]}
+      >
+        <View style={styles.icon}>
+          <Icon name={chore.where === 'out' ? 'car-outline' : (ROOM_ICONS[chore.room] ?? 'home-outline')} size={18} color={C.primaryText} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.name} numberOfLines={1}>
+            {chore.name}
+          </Text>
+          <Text style={[styles.meta, { color: toneColor, fontWeight: '600' }]} numberOfLines={1}>
+            {due.text}
+          </Text>
+          <Text style={styles.meta} numberOfLines={1}>
+            {meta.join(' · ')}
+          </Text>
+        </View>
+      </Pressable>
       <Check
         label={t('Mark {name} done', { name: chore.name })}
         onPress={() => {
@@ -54,7 +57,7 @@ export function ChoreRow({ chore, now, hideRoom }: { chore: Chore; now: number; 
           markDone(chore.id);
         }}
       />
-    </Pressable>
+    </View>
   );
 }
 
@@ -62,15 +65,14 @@ const styles = themed(() => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
     backgroundColor: C.card,
     borderRadius: R.lg,
     borderWidth: 1,
     borderColor: C.line,
-    paddingVertical: 11,
-    paddingHorizontal: 12,
+    paddingRight: 12,
     marginBottom: 8,
   },
+  open: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, paddingHorizontal: 12 },
   icon: { width: 36, height: 36, borderRadius: 18, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' },
   name: { fontSize: 16, fontWeight: '600', color: C.text },
   meta: { fontSize: 13, color: C.muted, marginTop: 1 },

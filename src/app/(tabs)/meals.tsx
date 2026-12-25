@@ -4,6 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 import { Button, Card, Empty, Icon, Note, Screen, Section } from '../../components/bits';
 import { EnergyCard, PayNote, WeatherCard } from '../../components/MealExtras';
 import { MarketCompare, PriceWatch, UseSoon } from '../../components/MealInsights';
+import { heading } from '../../lib/a11y';
 import { holidayOn } from '../../lib/meals/phcalendar';
 import { startBy } from '../../lib/meals/timing';
 import { NutritionCard } from '../../components/NutritionCard';
@@ -49,7 +50,7 @@ export default function Meals() {
       <Screen title={t('Meals')} subtitle={t('A week of meals that fits your budget')}>
         <Card style={styles.hero}>
           <Icon name="restaurant" size={32} color={C.primaryText} />
-          <Text style={styles.heroTitle}>{t('Plan a week of cooking in two minutes')}</Text>
+          <Text {...heading(2)} style={styles.heroTitle}>{t('Plan a week of cooking in two minutes')}</Text>
           {[
             'Tell Gawain who you cook for, your kitchen, how you eat and your budget',
             "Get dishes for every meal, priced with this week's palengke and supermarket prices from Presyo",
@@ -218,7 +219,11 @@ export default function Meals() {
                       : `${fmtMinutes(r.minutes)} · ${peso(cost)}${extras ? ` · ${extras}` : ''}${s.cook && s.linked.length ? ` · ${t('cooks extra for tomorrow')}` : ''}${s.sides.length ? ` · + ${s.sides.map((x) => RECIPE[x]?.name).join(', ')}` : ''}`}
                   </Text>
                 </View>
-                {done ? <Icon name="checkmark-done" size={18} color={C.primaryText} /> : inChores && <Icon name="checkbox" size={18} color={C.primaryText} />}
+                {(done || inChores) && (
+                  <View accessibilityRole="image" accessibilityLabel={t(done ? 'Cooked' : 'In chores')}>
+                    <Icon name={done ? 'checkmark-done' : 'checkbox'} size={18} color={C.primaryText} />
+                  </View>
+                )}
                 <Icon name="chevron-forward" size={18} color={C.muted} />
               </Pressable>
             );

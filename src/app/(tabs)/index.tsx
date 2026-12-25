@@ -4,6 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 import { Button, Card, Check, Chip, Chips, Icon, Note, Screen, Section } from '../../components/bits';
 import { ChoreRow } from '../../components/ChoreRow';
 import { TIMER_PRESETS } from '../../data/starters';
+import { heading } from '../../lib/a11y';
 import { dueNow, whoseTurn } from '../../lib/chores';
 import { Gap, Suggestion, gapsOn, merge, remindAt, suggest } from '../../lib/gaps';
 import { haptic } from '../../lib/haptics';
@@ -75,7 +76,7 @@ export default function Today() {
       {meeting && (
         <Card style={[styles.hero, { backgroundColor: C.surface }]}>
           <Text style={styles.heroKicker}>{t('IN A MEETING')}</Text>
-          <Text style={styles.heroTitle}>{t('{meeting} until {time}', { meeting: meeting.title || t('Busy'), time: fmtTime(meeting.end, true) })}</Text>
+          <Text {...heading(2)} style={styles.heroTitle}>{t('{meeting} until {time}', { meeting: meeting.title || t('Busy'), time: fmtTime(meeting.end, true) })}</Text>
           <Text style={styles.heroBody}>{t("Chores can wait. Gawain will suggest something when you're free.")}</Text>
         </Card>
       )}
@@ -83,7 +84,7 @@ export default function Today() {
       {!meeting && current && (
         <Card style={styles.hero}>
           <Text style={[styles.heroKicker, { color: C.primaryText }]}>{t("YOU'RE FREE")}</Text>
-          <Text style={styles.heroTitle}>{gapTitle(current.gap, now)}</Text>
+          <Text {...heading(2)} style={styles.heroTitle}>{gapTitle(current.gap, now)}</Text>
           <Text style={styles.heroBody}>
             {current.chores.length === 1 ? t('This fits:') : t('These fit ({time} total):', { time: fmtMinutes(current.minutes) })}
           </Text>
@@ -110,7 +111,7 @@ export default function Today() {
       {!meeting && !current && !due.length && (
         <Card style={styles.hero}>
           <Text style={[styles.heroKicker, { color: C.primaryText }]}>{t('ALL CAUGHT UP')}</Text>
-          <Text style={styles.heroTitle}>{t('Nothing needs doing right now')}</Text>
+          <Text {...heading(2)} style={styles.heroTitle}>{t('Nothing needs doing right now')}</Text>
           <Text style={styles.heroBody}>{t('Enjoy the break.')}</Text>
         </Card>
       )}
@@ -181,16 +182,20 @@ export default function Today() {
 
       {(soon.length > 0 || onList.length > 0) && (
         <Section title={t('Groceries')}>
-          <Card onPress={() => router.navigate('/groceries')}>
-            {onList.length > 0 && (
-              <Text style={styles.pickName}>
-                {t('{n} on the list:', { n: onList.length })} <Text style={styles.pickMeta}>{list(onList.map((i) => i.name), 4)}</Text>
-              </Text>
-            )}
+          <Card>
+            <Pressable accessibilityRole="link" onPress={() => router.navigate('/groceries')}>
+              {onList.length > 0 ? (
+                <Text style={styles.pickName}>
+                  {t('{n} on the list:', { n: onList.length })} <Text style={styles.pickMeta}>{list(onList.map((i) => i.name), 4)}</Text>
+                </Text>
+              ) : (
+                <Text style={styles.link}>{t('Open Groceries')}</Text>
+              )}
+            </Pressable>
             {soon.map((i) => (
               <View key={i.id} style={styles.soon}>
                 <Text style={[styles.pickMeta, { flex: 1 }]}>{t('{name} usually runs out about now', { name: i.name })}</Text>
-                <Pressable onPress={() => toggleList(i.id)} hitSlop={8} accessibilityRole="button">
+                <Pressable onPress={() => toggleList(i.id)} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('Add {name} to list', { name: i.name })}>
                   <Text style={styles.link}>{t('Add to list')}</Text>
                 </Pressable>
               </View>

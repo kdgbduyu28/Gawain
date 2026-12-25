@@ -1,8 +1,7 @@
 appId: com.gawain.app
 name: First launch and onboarding
 ---
-- launchApp:
-    clearState: true
+- runFlow: common/fresh.yaml
 - extendedWaitUntil:
     visible: 'Chores that fit around your work day'
     timeout: 60000

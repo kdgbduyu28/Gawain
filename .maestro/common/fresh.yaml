@@ -1,0 +1,9 @@
+# Launch as if newly installed. Wiping the data removes the running app's task, and about a second
+# later Android kills whatever process the app has by then, a new launch included. So wipe, let
+# that pass, then launch.
+appId: com.gawain.app
+---
+- stopApp
+- clearState
+- evalScript: ${const wiped = Date.now(); while (Date.now() - wiped < 4000) {}}
+- launchApp

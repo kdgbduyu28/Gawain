@@ -641,6 +641,16 @@ export function replan(plan: Plan, p: Profile, prices: PriceBook): Plan {
   return { ...finish(plan.slots, p, prices, plan.seed, plan.start, budget), createdAt: plan.createdAt, pay: plan.pay };
 }
 
+/**
+ * What to treat as at home when a plan changes: everything it already left off the
+ * list, plus what's at home now, except things this plan is buying (ticking those
+ * off shouldn't shrink the plan's total halfway through the week).
+ */
+export function stillHave(plan: Plan, haveNow: string[]): string[] {
+  const buying = new Set(plan.grocery.filter((g) => !g.have).map((g) => g.id));
+  return [...new Set([...plan.grocery.filter((g) => g.have).map((g) => g.id), ...haveNow.filter((id) => !buying.has(id))])];
+}
+
 /** Put a different dish in one slot (and its leftovers). */
 export function swapSlot(plan: Plan, key: string, recipeId: string, p: Profile, prices: PriceBook): Plan {
   const slots = plan.slots.map((s) => ({ ...s }));

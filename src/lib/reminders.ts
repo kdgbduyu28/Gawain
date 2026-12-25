@@ -110,7 +110,7 @@ export function plan(s: PlanInput, now: number): Planned[] {
     }
   }
 
-  for (const r of rainAlerts(s.chores, s.rain ?? [], now)) out.push({ id: r.id, title: r.title, body: r.body, href: '/', at: r.at });
+  for (const r of rainAlerts(s.chores, s.rain ?? [], now)) if (r.at > now) out.push({ id: r.id, title: r.title, body: r.body, href: '/', at: r.at });
 
   if (s.digest) {
     for (let d = 0; d < DIGEST_DAYS; d++) {

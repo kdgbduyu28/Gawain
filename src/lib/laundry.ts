@@ -81,7 +81,9 @@ export function rainAlerts(chores: Chore[], rain: RainHour[], now: number): Rain
     out.push({
       id: `rain:${c.id}:${startOfDay(now)}`,
       choreId: c.id,
-      at: Math.max(now + MIN, r.at - RAIN_LEAD),
+      // Counted from when it was hung out, not from `now`, so the time doesn't keep
+      // moving ahead and the same reminder isn't sent again and again.
+      at: Math.max(c.lastDone + MIN, r.at - RAIN_LEAD),
       rainAt: r.at,
       title: t('Rain around {time}', { time: fmtTime(r.at, true) }),
       body: t('Bring in what you hung out ({name}).', { name: c.name }),

@@ -82,6 +82,8 @@ export function applyEvents(s: HomeState, events: HomeEvent[], now: number, maxH
       const c = chores.find((x) => x.id === t.choreId);
       if (!c) continue;
       if (c.lastDone !== null && Math.abs(ev.at - c.lastDone) < SAME_PRESS) continue;
+      // Another device may have counted this press already, with the chore done again since.
+      if (history.some((h) => h.choreId === c.id && Math.abs(ev.at - h.at) < SAME_PRESS)) continue;
       const r = withDone(chores, history, c.id, ev.at, maxHistory)!;
       ({ chores, history } = r);
       log.push(tr('{name} done', { name: c.name }));

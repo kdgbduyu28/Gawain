@@ -54,6 +54,21 @@ describe('smart home', () => {
     expect(apply(once, [ev('trash', 'pressed', NOW + 2 * HOUR)]).history).toHaveLength(2);
   });
 
+  it("doesn't count a morning press again when the chore was done once more since", () => {
+    // Another device applied the 10:00 press, then someone ticked the chore at 1 PM. Both synced here.
+    const morning = NOW - 3 * HOUR;
+    const s = state({
+      chores: [{ ...trash, lastDone: NOW, turns: ['Tim', 'Ana'], turn: 0 }, fix],
+      history: [
+        { choreId: 'c1', at: morning, late: 1, by: 'Tim' },
+        { choreId: 'c1', at: NOW, late: 0, by: 'Ana' },
+      ],
+    });
+    const r = apply(s, [ev('trash', 'pressed', morning)]);
+    expect(r.history).toBe(s.history);
+    expect(r.chores[0].turn).toBe(0);
+  });
+
   it('finishes one-off chores for good', () => {
     const t: Trigger = { ...button, id: 't3', key: 'faucet', choreId: 'c2' };
     const r = apply(state({ triggers: [t] }), [ev('faucet', 'done')]);
